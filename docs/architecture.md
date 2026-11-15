@@ -19,6 +19,32 @@ web (React + CodeMirror)  ──HTTP /api──▶  server (Hono)  ──▶  co
 
 ## Decisions
 
+### 2026-11-14 — the editor draws its own issue box and scrollbar marks
+
+`packages/web/src/issue-overlays.ts` replaces @codemirror/lint's hover box. That box opens at the start of the issue and closes as soon as the mouse leaves the underline, so a user moving to its buttons often lost it. Ours opens at the hovered character, waits 700 ms before closing, and a click inside an issue pins it until a click elsewhere or Escape. The built-in box cannot be turned off, so a `tooltipFilter` empties it and a `:has()` rule hides the empty box. The scrollbar marks place each issue by `lineBlockAt`, which is CodeMirror's height estimate for lines outside the viewport, so a mark far from the screen can sit a few pixels off. Marks closer than 3 px share one line in the strongest colour.
+
+### 2026-11-14 — rewriting an issue changes only its flagged words
+
+`lint.rewrite` sends a whole paragraph and every issue in it, and its prompt asks the model to tidy the sentence too, so rewriting one issue rewrote the paragraph. Issue rewrites now go through `lint.rewriteIssues` (`core/src/lint/focused.ts`): each chosen issue is shown in its sentence with the flagged phrase between `⟦ ⟧`, and the model returns JSON with new words for that phrase only (up to 12 issues per call). Textoic splices them in itself, so the rest of the sentence cannot change. When a model answers with the whole sentence anyway, its new words are kept only if every change falls inside the phrase; otherwise the original is kept and the rewrite is marked not recommended. One `Rewrite` covers one sentence, so the existing rewrite-all dialog and apply route serve both one issue and many. "Rewrite ¶" and "Rewrite selection" keep the paragraph prompt.
+
+This prompt lives in desktop core, against the rule that rewrite prompts live in `enlint-lsp`: the host install takes `enlint-lsp` 0.2.1 from npm, and a new export there would break `pnpm start` until a release. Move it to `enlint-lsp/src/rewrite` with the next release so the VS Code extension gets it too.
+
+### 2026-11-14 — the LSP socket queues messages until the server listens
+
+`attachSockets` awaits the settings before `connection.listen()`. A client that reconnects after a restart sends `initialize` at once, and on a cold settings cache it arrived before the reader listened and was dropped; the client then waited forever, so edits, ignores and rule changes stopped refreshing the issues until a page reload. The WebSocket reader now queues messages from the moment it is created, and the browser closes and reopens a socket whose `initialize` gets no answer in 10 s. The supervisor restarts the server on every rebuild, so this was common in Docker.
+
+The UI keeps the linter's issues as offsets in the editor text and moves them with each edit; an edit that touches an issue removes it at once instead of after the idle delay (`lintIdleMs`). Diagnostics for an older document version than the client last sent are ignored. Text the server changes (applied rewrites, reload from disk, generated drafts) goes into the open editor as one edit rather than a new editor, which keeps the scroll position and lets Ctrl+Z undo it.
+
+### 2026-11-14 — documents can mirror a local file; the server writes it
+
+A document may carry `file: LinkedFile`. `SessionService.updateDocument` is the one place content changes (the editor's save, rewrite and rewrite-all applies, and every action write through `ActionRunner`), so it writes the file there, before storing the document: a refused write leaves the document as it was. The server, not the browser, does the writing so it works in every browser; the cost is that it reaches only `LocalFiles` roots (`--files`/`TEXTOIC_FILES`, default the home folder), and in Docker only the mounted Documents folder. Paths are resolved with `realpath` and must stay inside a root, because the API would otherwise write anywhere the server can.
+
+`LinkedFile.hash` is the sha256 of the file text Textoic last read or wrote. Before each write the file is read again; a different hash means another program changed it, and the save fails with 409 `code: "file-changed"`. The UI then offers "Overwrite the file" (`overwriteFile: true`) or "Reload from disk" (`reloadFile`, audited as `document.reload`). Opening a file that is already open returns that document, reloaded if the disk copy changed; Textoic's copy always equals the last successful write, so nothing is lost. Document content always uses `\n` (CodeMirror normalises line breaks); the file's `eol` and BOM are put back on write so a CRLF file does not show every line changed in git. Only UTF-8 `.md`, `.markdown` and `.txt` files up to 5 MB open, because writing back a `.docx` or a Latin-1 file would damage it. Renaming or removing the document never renames or deletes the file. Textoic does not watch files: an outside change shows up on the next save, on reopen, or with "Reload from disk".
+
+### 2026-11-14 — the Docker setup runs the sibling checkouts, not the npm releases
+
+`compose.yaml` mounts this repo and `../artisan`, `../enlint`, `../enlint-lsp` and `../deepresearch`, and `docker/supervisor.mjs` replaces the registry copies of the three `@textoic` packages in the container's `node_modules` with links to those checkouts, so the container runs the library code on disk. The lockfile is not changed; the host install still uses npm 0.2.1. Linux `node_modules` live in named volumes so the Windows ones are never touched, but `dist` folders are shared with the host, so a host build and a container build at the same moment can race. Docker Desktop on Windows passes no file events into containers, so the supervisor polls `mtime` and size of the watched source folders. The container uses the same `data` folder as `pnpm start`; do not run both against it at once. Inside the container `127.0.0.1:11434` and `:8080` forward to the host so saved Ollama and SearXNG URLs keep working. See `docs/docker.md`.
+
 ### 2026-11-01, generated novel blueprints get bounded review and edit rounds
 
 Blueprint generation now reviews the assembled result against the author's

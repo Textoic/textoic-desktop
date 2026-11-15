@@ -10,30 +10,40 @@ import {
 import { createConnection, type Connection } from "vscode-languageserver/node";
 import type { WebSocket } from "ws";
 
+/**
+ * Queues messages from the moment the socket is wrapped. The server awaits the
+ * settings before it calls `listen()`, and a client's `initialize` can arrive in
+ * that gap; dropping it leaves the client waiting for an answer forever.
+ */
 class WebSocketMessageReader extends AbstractMessageReader implements MessageReader {
   private readonly socket: WebSocket;
+  private readonly early: unknown[] = [];
+  private deliver: ((data: unknown) => void) | null = null;
+  private readonly onMessage = (data: unknown) => (this.deliver ? this.deliver(data) : this.early.push(data));
 
   constructor(socket: WebSocket) {
     super();
     this.socket = socket;
+    this.socket.on("message", this.onMessage);
   }
 
   listen(callback: DataCallback): Disposable {
-    const onMessage = (data: unknown) => {
+    this.deliver = (data: unknown) => {
       try {
         callback(JSON.parse(String(data)) as Message);
       } catch (cause) {
         this.fireError(cause);
       }
     };
+    this.early.splice(0).forEach(this.deliver);
     const onClose = () => this.fireClose();
     const onError = (error: Error) => this.fireError(error);
-    this.socket.on("message", onMessage);
     this.socket.on("close", onClose);
     this.socket.on("error", onError);
     return {
       dispose: () => {
-        this.socket.off("message", onMessage);
+        this.deliver = null;
+        this.socket.off("message", this.onMessage);
         this.socket.off("close", onClose);
         this.socket.off("error", onError);
       },

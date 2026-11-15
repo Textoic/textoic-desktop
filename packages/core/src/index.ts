@@ -26,6 +26,7 @@ export { Bm25Index, terms } from "./context/bm25.js";
 export { chunkText, outlineOf } from "./ingest/chunk.js";
 export { convertUpload, kindForName, MAX_UPLOAD_BYTES } from "./ingest/convert.js";
 export { scanFolder } from "./ingest/folder.js";
+export { LocalFiles, isEditableFile, kindOfFile, MAX_LOCAL_FILE_BYTES, type OpenedFile } from "./files/local.js";
 export { LintService, parser, ruleDefaults, ruleIds, toIssues } from "./lint/service.js";
 export { plainText } from "./lint/markdown.js";
 export { blocks, maskMarkdown } from "@textoic/enlint-lsp";

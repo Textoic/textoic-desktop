@@ -35,6 +35,35 @@ const CaseSearch = ({ rule, ignored, onIgnore }: { rule: string; ignored: string
   );
 };
 
+/** Word groups such as "AI writing", so a whole group can be ignored without turning off the rule. */
+const GroupToggles = ({ rule, config, onChange }: { rule: string; config: TextoicConfig; onChange: (config: TextoicConfig) => void }) => {
+  const groups = useMemo(() => {
+    const byGroup = new Map<string, string[]>();
+    casesOf(rule).forEach(({ key, group }) => group && byGroup.set(group, [...(byGroup.get(group) ?? []), key]));
+    return [...byGroup];
+  }, [rule]);
+  if (groups.length === 0) {
+    return null;
+  }
+
+  const ignored = new Set(ignoredCasesIn(config, rule));
+  return (
+    <div className="rule-groups">
+      <div className="small-text muted">Word groups. Ignoring a group stops it being flagged; the other groups stay on.</div>
+      {groups.map(([group, keys]) => {
+        const off = keys.filter((key) => ignored.has(key)).length;
+        return (
+          <div key={group} className="row case-row">
+            <span className="grow">{group} <span className="muted">· {keys.length} cases{off > 0 ? `, ${off} ignored` : ""}</span></span>
+            {off < keys.length && <button className="small ghost" onClick={() => onChange(keys.reduce((next, key) => withIgnoredCase(next, rule, key), config))}>Ignore all</button>}
+            {off > 0 && <button className="small ghost" onClick={() => onChange(keys.reduce((next, key) => withoutIgnoredCase(next, rule, key), config))}>Flag all again</button>}
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
 const RuleRow = ({ rule, config, onChange }: { rule: RuleInfo; config: TextoicConfig; onChange: (config: TextoicConfig) => void }) => {
   const [open, setOpen] = useState(false);
   const configured = severityIn(config, rule.id);
@@ -64,8 +93,9 @@ const RuleRow = ({ rule, config, onChange }: { rule: RuleInfo; config: TextoicCo
           </ul>
           {rule.hasCases && (
             <>
+              <GroupToggles rule={rule.id} config={config} onChange={onChange} />
               <div className="small-text muted">Ignored cases</div>
-              <div className="row wrap">
+              <div className="row wrap ignored-chips">
                 {ignored.length === 0 && <span className="small-text muted">None.</span>}
                 {ignored.map((key) => (
                   <span key={key} className="chip">

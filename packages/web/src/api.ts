@@ -5,6 +5,7 @@ import type {
   CostEstimate,
   Document,
   FactCheckRun,
+  FolderListing,
   Job,
   LintIssue,
   ModelInfo,
@@ -27,9 +28,12 @@ export interface ContextView extends Omit<ContextItem, "chunks"> {
 
 export class ApiError extends Error {
   readonly status: number;
-  constructor(message: string, status: number) {
+  /** Set for errors the UI reacts to, such as "file-changed". */
+  readonly code?: string;
+  constructor(message: string, status: number, code?: string) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -37,14 +41,16 @@ const request = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
   const response = await fetch(`/api${path}`, init);
   if (!response.ok) {
     let message = response.statusText;
+    let code: string | undefined;
     try {
-      const payload = (await response.json()) as { error?: string };
+      const payload = (await response.json()) as { error?: string; code?: string };
       message = payload.error ?? message;
+      code = payload.code;
     } catch {
       message = `${response.status} ${response.statusText}`;
     }
 
-    throw new ApiError(message, response.status);
+    throw new ApiError(message, response.status, code);
   }
 
   return (await response.json()) as T;
@@ -73,7 +79,10 @@ export const api = {
     return request<{ documents: Document[] }>(`/sessions/${sessionId}/documents`, { method: "POST", body: form });
   },
   document: (sessionId: string, documentId: string) => request<{ document: Document }>(`/sessions/${sessionId}/documents/${documentId}`),
-  saveDocument: (sessionId: string, documentId: string, patch: { content?: string; title?: string }) => request<{ document: Document }>(`/sessions/${sessionId}/documents/${documentId}`, json(patch, "PUT")),
+  saveDocument: (sessionId: string, documentId: string, patch: { content?: string; title?: string; overwriteFile?: boolean }) => request<{ document: Document }>(`/sessions/${sessionId}/documents/${documentId}`, json(patch, "PUT")),
+  reloadDocument: (sessionId: string, documentId: string) => request<{ document: Document }>(`/sessions/${sessionId}/documents/${documentId}/reload`, { method: "POST" }),
+  browseFiles: (directory?: string) => request<FolderListing>(`/files${directory ? `?dir=${encodeURIComponent(directory)}` : ""}`),
+  openFile: (path: string, sessionId?: string) => request<{ session: Session; document: Document }>("/files/open", json({ path, sessionId })),
   deleteDocument: (sessionId: string, documentId: string) => request<{ ok: true }>(`/sessions/${sessionId}/documents/${documentId}`, { method: "DELETE" }),
   exportUrl: (sessionId: string, documentId: string, format: "markdown" | "text") => `/api/sessions/${sessionId}/documents/${documentId}/export?format=${format}`,
   applyRewrite: (sessionId: string, documentId: string, jobId: string) => request<{ document: Document }>(`/sessions/${sessionId}/documents/${documentId}/rewrite`, json({ jobId })),

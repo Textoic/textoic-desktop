@@ -1,4 +1,5 @@
 import type { AuditService } from "../audit/service.js";
+import { kindOfFile, type LocalFiles } from "../files/local.js";
 import { plainText } from "../lint/markdown.js";
 import type { Storage } from "../storage/storage.js";
 import type {
@@ -6,11 +7,13 @@ import type {
   AiTrace,
   Document,
   DocumentKind,
+  LinkedFile,
   NovelState,
   Session,
   TemplateKind,
   TemplateSettings,
 } from "../types.js";
+import { basename } from "node:path";
 import { countWords, id, now, sha256, TextoicError, titleFromText } from "../util.js";
 import { renderBlueprint } from "../templates/novel/render.js";
 
@@ -19,12 +22,15 @@ export interface CreateSessionOptions {
   template?: TemplateKind;
   templateSettings?: TemplateSettings;
   initialContent?: string;
+  /** Links the first document to this file; `initialContent` should be its text. */
+  initialFile?: LinkedFile;
 }
 
 export interface DocumentInput {
   title?: string;
   content: string;
   kind?: DocumentKind;
+  file?: LinkedFile;
 }
 
 export interface ChangeMeta {
@@ -41,10 +47,12 @@ const HUMAN: Actor = { kind: "human" };
 export class SessionService {
   private readonly storage: Storage;
   private readonly audit: AuditService;
+  private readonly files?: LocalFiles;
 
-  constructor(storage: Storage, audit: AuditService) {
+  constructor(storage: Storage, audit: AuditService, files?: LocalFiles) {
     this.storage = storage;
     this.audit = audit;
+    this.files = files;
   }
 
   async list(): Promise<Session[]> {
@@ -99,7 +107,8 @@ export class SessionService {
         {
           title: session.title,
           content: options.initialContent ?? "",
-          kind: "markdown",
+          kind: options.initialFile ? kindOfFile(options.initialFile.path) : "markdown",
+          file: options.initialFile,
         },
         { actor: HUMAN, action: "document.create" },
       );
@@ -195,6 +204,7 @@ export class SessionService {
       wordCount: countWords(content),
       createdAt: stamp,
       updatedAt: stamp,
+      ...(input.file ? { file: input.file } : {}),
     };
     await this.storage.documents.put(document);
     await this.storage.sessions.put({
@@ -232,7 +242,7 @@ export class SessionService {
   async updateDocument(
     sessionId: string,
     documentId: string,
-    patch: { content?: string; title?: string },
+    patch: { content?: string; title?: string; overwriteFile?: boolean },
     meta: ChangeMeta,
   ): Promise<Document> {
     const document = await this.getDocument(sessionId, documentId);
@@ -242,6 +252,10 @@ export class SessionService {
       return document;
     }
 
+    // The file is written first, so a refused write leaves the document as it was.
+    const file = document.file && content !== document.content
+      ? await this.linkedFiles().write(document.file, content, patch.overwriteFile)
+      : document.file;
     const updated: Document = {
       ...document,
       title,
@@ -249,6 +263,7 @@ export class SessionService {
       contentHash: sha256(content),
       wordCount: countWords(content),
       updatedAt: now(),
+      ...(file ? { file } : {}),
     };
     await this.storage.documents.put(updated);
     await this.touch(sessionId);
@@ -275,6 +290,87 @@ export class SessionService {
     }
 
     return updated;
+  }
+
+  /**
+   * Opens a local file as a document. With `sessionId` it joins that session;
+   * without one it gets a session of its own. A file already open in the target
+   * (or, without a session, in any session) is returned instead of a copy.
+   */
+  async openFile(path: string, sessionId?: string): Promise<{ session: Session; document: Document }> {
+    const opened = await this.linkedFiles().read(path);
+    const existing = await this.findLinked(opened.link.path, sessionId);
+    if (existing) {
+      const stale = existing.document.file?.hash !== opened.link.hash;
+      return stale ? { ...existing, document: await this.reloadFile(existing.session.id, existing.document.id) } : existing;
+    }
+
+    const title = basename(opened.link.path);
+    if (sessionId) {
+      const document = await this.createDocument(
+        sessionId,
+        { title, content: opened.content, kind: kindOfFile(opened.link.path), file: opened.link },
+        { actor: HUMAN, action: "document.open", summary: `Opened ${opened.link.path}` },
+      );
+      return { session: await this.get(sessionId), document };
+    }
+
+    const session = await this.create({ title, initialContent: opened.content, initialFile: opened.link });
+    const document = await this.getDocument(session.id, session.activeDocumentId as string);
+    return { session, document };
+  }
+
+  /** Replaces the document with the file as it is on disk now. */
+  async reloadFile(sessionId: string, documentId: string): Promise<Document> {
+    const document = await this.getDocument(sessionId, documentId);
+    if (!document.file) {
+      throw new TextoicError("This document is not linked to a file.", 400);
+    }
+
+    const opened = await this.linkedFiles().read(document.file.path);
+    const updated: Document = {
+      ...document,
+      content: opened.content,
+      contentHash: sha256(opened.content),
+      wordCount: countWords(opened.content),
+      updatedAt: now(),
+      file: opened.link,
+    };
+    await this.storage.documents.put(updated);
+    await this.touch(sessionId);
+    if (opened.content !== document.content) {
+      await this.audit.recordTextChange({
+        sessionId,
+        actor: HUMAN,
+        action: "document.reload",
+        summary: `Reloaded from ${opened.link.path}`,
+        target: { type: "document", id: documentId, title: document.title },
+        before: document.content,
+        after: opened.content,
+      });
+    }
+
+    return updated;
+  }
+
+  private linkedFiles(): LocalFiles {
+    if (!this.files) {
+      throw new TextoicError("Local files are not available on this server.", 400);
+    }
+
+    return this.files;
+  }
+
+  private async findLinked(path: string, sessionId?: string) {
+    const sessions = sessionId ? [await this.get(sessionId)] : (await this.list()).filter((one) => !one.archived);
+    for (const session of sessions) {
+      const document = (await this.storage.documents.list(session.id)).find((one) => one.file?.path === path);
+      if (document) {
+        return { session, document };
+      }
+    }
+
+    return null;
   }
 
   async removeDocument(sessionId: string, documentId: string): Promise<void> {

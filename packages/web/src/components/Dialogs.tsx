@@ -357,7 +357,7 @@ const RewriteAllItem = ({ rewrite, chosen, onToggle }: { rewrite: Rewrite; chose
   </div>
 );
 
-export const RewriteAllDialog = ({ rewrites, onClose, onApply }: { rewrites: Rewrite[]; onClose: () => void; onApply: (indexes: number[]) => Promise<void> }) => {
+export const RewriteAllDialog = ({ title = "Rewrite all issues", rewrites, onClose, onApply }: { title?: string; rewrites: Rewrite[]; onClose: () => void; onApply: (indexes: number[]) => Promise<void> }) => {
   const [chosen, setChosen] = useState(() => new Set(rewrites.flatMap((rewrite, index) => (rewrite.accepted ? [index] : []))));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -370,7 +370,7 @@ export const RewriteAllDialog = ({ rewrites, onClose, onApply }: { rewrites: Rew
     return next;
   });
   return (
-    <Modal title="Rewrite all issues" onClose={onClose} wide>
+    <Modal title={title} onClose={onClose} wide>
       {rewrites.length === 0 ? <div className="empty">No part had style issues.</div> : rewrites.map((rewrite, index) => <RewriteAllItem key={rewrite.start} rewrite={rewrite} chosen={chosen.has(index)} onToggle={() => toggle(index)} />)}
       {error && <div className="error">{error}</div>}
       <div className="actions">

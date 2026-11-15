@@ -15,6 +15,7 @@ It runs as a self-hosted app on your machine, and every piece of it is a TypeScr
 - **Providers**: local Ollama or remote OpenRouter (with your saved key), with the available models listed in a dropdown and per-model pricing pulled from OpenRouter.
 - **Cost before you commit**: every AI action shows the estimated calls, tokens and dollars first. Placeholder token counting is four characters per token; you can override prices per model in settings.
 - **Audit log** per session: human edits (coalesced within two minutes), AI edits with the full trace, blueprint edits, context changes. Diffs are stored as unified patches with both snapshots kept.
+- **Edit local files in place**: **Open File** (in the sidebar, or "Open file" next to the document tabs) browses the folders the server may open and loads a `.md` or `.txt` file. Every change, typed or applied from an AI rewrite, is written back to that file. The file keeps its line endings and BOM. If another program changed the file since Textoic last read it, the save stops and asks whether to overwrite the file or reload it.
 - **Export** as Markdown, plain text (Markdown stripped) or copy to the clipboard.
 
 ## Layout
@@ -39,7 +40,9 @@ pnpm build
 pnpm start            # http://127.0.0.1:4747, data in ./data
 ```
 
-Flags: `--port`, `--host`, `--data <dir>`, `--web <dir>`. Environment: `PORT`, `HOST`, `TEXTOIC_DATA`.
+Flags: `--port`, `--host`, `--data <dir>`, `--web <dir>`, `--files <dirs>`. Environment: `PORT`, `HOST`, `TEXTOIC_DATA`, `TEXTOIC_FILES`. `--files` (or `TEXTOIC_FILES`) lists the folders whose files Open File may edit, separated like `PATH` (`;` on Windows); it defaults to your home folder.
+
+To run it in Docker with rebuilds on save, see [docs/docker.md](docs/docker.md).
 
 For development run the API with `pnpm dev` (tsx watch, port 4747) and the UI with `pnpm dev:web` (Vite on port 5173 proxying `/api` and `/lsp`).
 

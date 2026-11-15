@@ -5,6 +5,7 @@ import { cachedBrief, explore } from "../context/explorer.js";
 import type { ContextService } from "../context/store.js";
 import { estimateFor, type PlannedCall } from "../cost.js";
 import { plannedFactCheckCalls, type FactCheckService } from "../factcheck/service.js";
+import { plannedFocusedCalls, rewriteIssues, type IssueTarget } from "../lint/focused.js";
 import { plannedRewriteAllCalls, plannedRewriteCalls, rewriteAllPassages, rewritePassage, type Scope } from "../lint/rewrite.js";
 import type { LintService } from "../lint/service.js";
 import type { Provider } from "../providers/types.js";
@@ -75,6 +76,12 @@ const scopeParam = (params: Params): Scope => {
     ...(typeof scope.case === "string" ? { case: scope.case } : {}),
   };
 };
+
+const targetsParam = (params: Params): IssueTarget[] =>
+  (Array.isArray(params.issues) ? params.issues : []).flatMap((raw) => {
+    const { start, end, rule } = (raw ?? {}) as Record<string, unknown>;
+    return typeof start === "number" && typeof end === "number" && end > start ? [{ start, end, ...(typeof rule === "string" ? { rule } : {}) }] : [];
+  });
 
 const numberParam = (params: Params, key: string, fallback: number): number =>
   typeof params[key] === "number" && Number.isFinite(params[key] as number) ? (params[key] as number) : fallback;
@@ -384,6 +391,27 @@ export const rewriteAllAction: ActionDefinition = {
   },
 };
 
+export const rewriteIssuesAction: ActionDefinition = {
+  name: "lint.rewriteIssues",
+  describe: "Rewrite only the flagged words of the chosen style issues, keeping the rest of each sentence as it is.",
+  async estimate(deps, provider, sessionId, params) {
+    const document = await deps.sessions.getDocument(sessionId, stringParam(params, "documentId"));
+    const calls = plannedFocusedCalls(document.content, await deps.lint.lint(document.content), targetsParam(params));
+    return estimateFor(provider, calls, calls.length === 0 ? "None of the chosen issues is still flagged; nothing will be spent." : `Up to 12 issues per model call: ${calls.length} call(s).`);
+  },
+  async run(ctx, deps, sessionId, params) {
+    const document = await deps.sessions.getDocument(sessionId, stringParam(params, "documentId"));
+    const rewrites = await rewriteIssues(ctx, deps.lint, document.content, targetsParam(params));
+    const passed = rewrites.filter((rewrite) => rewrite.accepted).length;
+    return {
+      summary: `Proposed new wording for ${rewrites.length} sentence(s); ${passed} passed the style check`,
+      action: "lint.rewriteIssues",
+      target: { type: "document", id: document.id, title: document.title },
+      result: { rewriteAll: { rewrites, documentId: document.id, documentHash: document.contentHash } },
+    };
+  },
+};
+
 export const builtinActions: ActionDefinition[] = [
   tweetAction,
   articleAction,
@@ -395,4 +423,5 @@ export const builtinActions: ActionDefinition[] = [
   exploreAction,
   rewriteAction,
   rewriteAllAction,
+  rewriteIssuesAction,
 ];

@@ -3,9 +3,10 @@ import { markdown } from "@codemirror/lang-markdown";
 import { syntaxHighlighting, defaultHighlightStyle } from "@codemirror/language";
 import { lintGutter, setDiagnostics, type Action, type Diagnostic } from "@codemirror/lint";
 import { highlightSelectionMatches, searchKeymap } from "@codemirror/search";
-import { Compartment, EditorState, type Extension } from "@codemirror/state";
+import { Compartment, EditorState, type ChangeSet, type Extension } from "@codemirror/state";
 import { EditorView, keymap, lineNumbers, placeholder, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { useEffect, useRef } from "react";
+import { issueHover, issueRuler } from "./issue-overlays";
 import type { LspDiagnostic } from "./lsp-client";
 
 export interface EditorDiagnostic {
@@ -24,7 +25,7 @@ export interface EditorHandle {
 interface EditorProps {
   docKey: string;
   initialText: string;
-  onChange: (text: string) => void;
+  onChange: (text: string, changes: ChangeSet) => void;
   onSelection?: (from: number, to: number) => void;
   diagnostics: EditorDiagnostic[];
   onReady?: (view: EditorView) => void;
@@ -44,7 +45,8 @@ const theme = EditorView.theme({
   ".cm-lintRange-info": { backgroundImage: "none", borderBottom: "2px dotted var(--ok)" },
   ".cm-tooltip": { backgroundColor: "var(--panel)", color: "var(--ink)", border: "1px solid var(--line)", borderRadius: "6px", fontFamily: "system-ui, sans-serif", fontSize: "13px" },
   ".cm-tooltip-lint": { maxWidth: "420px" },
-  ".cm-diagnosticAction": { backgroundColor: "var(--accent)", borderRadius: "4px", padding: "2px 8px" },
+  ".cm-diagnosticAction": { backgroundColor: "var(--accent)", color: "var(--accent-ink)", border: "1px solid var(--line)", borderRadius: "4px", padding: "2px 8px", margin: "4px 6px 0 0", cursor: "pointer" },
+  ".cm-diagnosticAction:hover": { backgroundColor: "var(--line)" },
 });
 
 export interface DiagnosticHandlers {
@@ -113,7 +115,15 @@ const settingActions = (diagnostic: LspDiagnostic, handlers: DiagnosticHandlers)
   return [...once, ...ignore, ...disable];
 };
 
-export const toEditorDiagnostics = (view: EditorView | null, diagnostics: LspDiagnostic[], handlers: DiagnosticHandlers = {}): EditorDiagnostic[] => {
+/** A diagnostic placed in the editor text. `shift` is how far edits before it have moved it since the linter saw it. */
+export interface LocatedDiagnostic {
+  diagnostic: LspDiagnostic;
+  from: number;
+  to: number;
+  shift: number;
+}
+
+export const locate = (view: EditorView | null, diagnostics: LspDiagnostic[]): LocatedDiagnostic[] => {
   if (!view) {
     return [];
   }
@@ -123,9 +133,24 @@ export const toEditorDiagnostics = (view: EditorView | null, diagnostics: LspDia
     const line = doc.line(Math.min(doc.lines, position.line + 1));
     return Math.min(line.to, line.from + position.character);
   };
-  return diagnostics.map((diagnostic) => ({
-    from: offset(diagnostic.range.start),
-    to: offset(diagnostic.range.end),
+  return diagnostics.map((diagnostic) => ({ diagnostic, from: offset(diagnostic.range.start), to: offset(diagnostic.range.end), shift: 0 }));
+};
+
+/** Move diagnostics through an edit; one the edit touched is dropped until the linter looks again. */
+export const mapThrough = (located: LocatedDiagnostic[], changes: ChangeSet): LocatedDiagnostic[] =>
+  located.flatMap((each) => {
+    if (changes.touchesRange(each.from, each.to)) {
+      return [];
+    }
+
+    const from = changes.mapPos(each.from, 1);
+    return [{ ...each, from, to: changes.mapPos(each.to, -1), shift: each.shift + from - each.from }];
+  });
+
+export const toEditorDiagnostics = (located: LocatedDiagnostic[], handlers: DiagnosticHandlers = {}): EditorDiagnostic[] =>
+  located.map(({ diagnostic, from, to, shift }) => ({
+    from,
+    to,
     message: `${diagnostic.message}${diagnostic.code ? `  [${diagnostic.code}]` : ""}`,
     severity: severities[diagnostic.severity ?? 2] ?? "warning",
     source: "style",
@@ -133,13 +158,12 @@ export const toEditorDiagnostics = (view: EditorView | null, diagnostics: LspDia
       ...(diagnostic.data?.fixes ?? []).slice(0, 4).map((fix) => ({
         name: fix.text === "" ? "Delete" : `Use "${fix.text}"`,
         apply: (editor: EditorView, _from: number, _to: number) => {
-          editor.dispatch({ changes: { from: fix.range[0], to: fix.range[1], insert: fix.text } });
+          editor.dispatch({ changes: { from: fix.range[0] + shift, to: fix.range[1] + shift, insert: fix.text } });
         },
       })),
       ...settingActions(diagnostic, handlers),
     ],
   }));
-};
 
 export const Editor = ({ docKey, initialText, onChange, onSelection, diagnostics, onReady, onVisible, readOnly }: EditorProps) => {
   const host = useRef<HTMLDivElement>(null);
@@ -164,6 +188,8 @@ export const Editor = ({ docKey, initialText, onChange, onSelection, diagnostics
       syntaxHighlighting(defaultHighlightStyle),
       highlightSelectionMatches(),
       lintGutter(),
+      issueHover,
+      issueRuler,
       keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap]),
       placeholder("Paste or write your text here. Style issues appear a few seconds after you stop typing."),
       EditorView.lineWrapping,
@@ -172,7 +198,7 @@ export const Editor = ({ docKey, initialText, onChange, onSelection, diagnostics
       screenWatcher((visible) => onVisibleRef.current?.(visible)),
       EditorView.updateListener.of((update) => {
         if (update.docChanged) {
-          onChangeRef.current(update.state.doc.toString());
+          onChangeRef.current(update.state.doc.toString(), update.changes);
         }
 
         if (update.selectionSet || update.docChanged) {

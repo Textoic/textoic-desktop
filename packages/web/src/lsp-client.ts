@@ -16,7 +16,11 @@ type Handlers = {
   onDiagnostics: (uri: string, version: number | undefined, diagnostics: LspDiagnostic[]) => void;
   onStats?: (stats: LintStats) => void;
   onState?: (state: "connecting" | "open" | "closed") => void;
+  onError?: (message: string) => void;
 };
+
+/** A server that has not answered `initialize` by then never will; reconnect. */
+const INITIALIZE_TIMEOUT_MS = 10_000;
 
 type Pending = { resolve: (value: unknown) => void; reject: (error: Error) => void };
 
@@ -42,7 +46,15 @@ export class LspClient {
     this.socket = socket;
     this.ready = new Promise<void>((resolve) => {
       socket.addEventListener("open", async () => {
-        await this.request("initialize", { processId: null, rootUri: null, capabilities: {} });
+        const answered = await Promise.race([
+          this.request("initialize", { processId: null, rootUri: null, capabilities: {} }).then(() => true, () => false),
+          new Promise<false>((done) => window.setTimeout(() => done(false), INITIALIZE_TIMEOUT_MS)),
+        ]);
+        if (!answered) {
+          socket.close();
+          return;
+        }
+
         this.notify("initialized", {});
         for (const [uri, document] of this.open) {
           this.notify("textDocument/didOpen", { textDocument: { uri, languageId: document.languageId, version: document.version, text: document.text } });
@@ -88,9 +100,20 @@ export class LspClient {
 
     if (message.method === "textDocument/publishDiagnostics") {
       const params = message.params as { uri: string; version?: number; diagnostics: LspDiagnostic[] };
+      const latest = this.open.get(params.uri)?.version;
+      if (params.version !== undefined && latest !== undefined && params.version < latest) {
+        return; // for older text; the editor has moved on and a newer lint is coming
+      }
+
       this.handlers.onDiagnostics(params.uri, params.version, params.diagnostics);
     } else if (message.method === Methods.lintStats) {
       this.handlers.onStats?.(message.params as LintStats);
+    } else if (message.method === "window/logMessage" || message.method === "window/showMessage") {
+      const { type, message: text } = message.params as { type: number; message: string };
+      (type === 1 ? console.error : console.warn)(`[linter] ${text}`);
+      if (type === 1) {
+        this.handlers.onError?.(text);
+      }
     } else if (message.id !== undefined) {
       this.send({ jsonrpc: "2.0", id: message.id, result: null });
     }

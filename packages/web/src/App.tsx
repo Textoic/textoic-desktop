@@ -1,17 +1,20 @@
 import type { BlueprintStep, CostEstimate, Document, FactCheckRun, FactFinding, Job, NovelState, Rewrite, Session, TemplateKind, TemplateSettings } from "@textoic/core/types";
 import { EditorView } from "@codemirror/view";
 import { withIgnoredCase, withSeverity, type TextoicConfig } from "@textoic/enlint-lsp/config";
+import { casesOf } from "@textoic/enlint/catalog";
 import { instanceOf, withInstance } from "@textoic/enlint-lsp/issues";
 import { StyleIssues, type IssueMode } from "./components/StyleIssues";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api, formatUsd, subscribeJobs, type RedactedSettings } from "./api";
+import { api, ApiError, formatUsd, subscribeJobs, type RedactedSettings } from "./api";
+import { OpenFileDialog } from "./components/OpenFileDialog";
 import type { ApplyAllMode, Scope } from "@textoic/enlint-lsp/fixes";
 import { ApplyAllDialog, ConfirmDialog, CostDialog, NewSessionDialog, RewriteAllDialog, RewriteDialog, SettingsDialog, type ApplyAllRequest } from "./components/Dialogs";
 import { JobsBar } from "./components/JobsBar";
 import { NovelPanel } from "./components/NovelPanel";
 import { AuditPanel, ContextPanel, FactCheckHistory, IssuesPanel, ResearchPanel } from "./components/Panels";
 import { Sidebar } from "./components/Sidebar";
-import { Editor, toEditorDiagnostics, type EditorDiagnostic, type VisibleRange } from "./editor";
+import type { ChangeSet } from "@codemirror/state";
+import { Editor, locate, mapThrough, toEditorDiagnostics, type LocatedDiagnostic, type VisibleRange } from "./editor";
 import { LspClient, type LintStats, type LspDiagnostic } from "./lsp-client";
 
 type Tab = "issues" | "context" | "research" | "audit" | "novel" | "session";
@@ -32,6 +35,15 @@ type PendingAction = { action: string; params: Record<string, unknown>; title: s
 
 const uriFor = (sessionId: string, documentId: string) => `textoic://${sessionId}/${documentId}.md`;
 
+/** "Documents/notes/draft.md" for a file under the Documents folder. */
+const shortPath = (file: NonNullable<Document["file"]>) => {
+  const label = file.root.split(/[\\/]/).filter(Boolean).pop() ?? file.root;
+  return `${label}/${file.path.slice(file.root.length).replace(/^[\\/]+/, "").replace(/\\/g, "/")}`;
+};
+
+/** A save the server refused because the linked file changed on disk. */
+type FileConflict = { documentId: string; content: string; message: string };
+
 export const App = () => {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [session, setSession] = useState<Session | null>(null);
@@ -49,18 +61,27 @@ export const App = () => {
   const [dialog, setDialog] = useState<"new" | "settings" | null>(null);
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [rewrite, setRewrite] = useState<(Rewrite & { jobId: string; documentId: string }) | null>(null);
-  const [rewriteAll, setRewriteAll] = useState<{ rewrites: Rewrite[]; jobId: string; documentId: string } | null>(null);
+  const [rewriteAll, setRewriteAll] = useState<{ rewrites: Rewrite[]; jobId: string; documentId: string; title: string } | null>(null);
+  const [mountCount, setMountCount] = useState(0);
   const [confirmResearch, setConfirmResearch] = useState(false);
   const [auditVersion, setAuditVersion] = useState(0);
   const [editorKey, setEditorKey] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
+  const [openFileTarget, setOpenFileTarget] = useState<"new-session" | "this-session" | null>(null);
+  const [conflict, setConflict] = useState<FileConflict | null>(null);
   const [applyAll, setApplyAll] = useState<PendingApplyAll | null>(null);
-  const [editorDiagnostics, setEditorDiagnostics] = useState<EditorDiagnostic[]>([]);
+  /** The linter's issues placed in the editor text, moved along as you type. */
+  const [located, setLocated] = useState<LocatedDiagnostic[]>([]);
   const viewRef = useRef<EditorView | null>(null);
   const lspRef = useRef<LspClient | null>(null);
   const dirty = useRef<{ documentId: string; content: string } | null>(null);
   const saveTimer = useRef<number | null>(null);
+  /** True while Textoic itself puts server text into the editor, so the change is not saved back as a human edit. */
+  const applyingServerText = useRef(false);
 
+  /** Read by callbacks that outlive a render, such as the job subscription. */
+  const activeIdRef = useRef(activeDocumentId);
+  activeIdRef.current = activeDocumentId;
   const activeDocument = useMemo(() => documents.find((document) => document.id === activeDocumentId) ?? null, [documents, activeDocumentId]);
   const uri = session && activeDocument ? uriFor(session.id, activeDocument.id) : null;
 
@@ -82,6 +103,7 @@ export const App = () => {
     setDocuments(result.documents);
     const wanted = preferDocumentId ?? result.session.activeDocumentId ?? result.documents[0]?.id ?? null;
     setActiveDocumentId(wanted);
+    setMountCount((count) => count + 1);
     setFindings([]);
     setTab((current) => (result.session.template === "novel" && current === "issues" && result.documents.length === 0 ? "novel" : current));
   }, []);
@@ -108,6 +130,7 @@ export const App = () => {
       onDiagnostics: (docUri, _version, diagnostics) => setLspDiagnostics((current) => ({ ...current, [docUri]: diagnostics })),
       onStats: (received) => setStats(received),
       onState: setLspState,
+      onError: (message) => setNotice(`Linter error: ${message}`),
     });
     lspRef.current = client;
     return () => client.dispose();
@@ -115,17 +138,17 @@ export const App = () => {
 
   useEffect(() => {
     if (!uri || !activeDocument) {
-      setEditorDiagnostics([]);
+      setLocated([]);
       return;
     }
 
     void lspRef.current?.openDocument(uri, activeDocument.content);
-    setEditorKey(`${activeDocument.id}:${activeDocument.updatedAt}`);
+    setEditorKey(`${activeDocument.id}:${mountCount}`);
     return () => {
       lspRef.current?.closeDocument(uri);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [uri, activeDocument?.id, activeDocument?.updatedAt]);
+  }, [uri, activeDocument?.id, mountCount]);
 
   const updateLint = useCallback(
     async (edit: (config: TextoicConfig) => TextoicConfig) => {
@@ -178,6 +201,8 @@ export const App = () => {
   const diagnosticHandlers = useMemo(
     () => ({
       onIgnoreCase: (rule: string, key: string) => void updateLint((config) => withIgnoredCase(config, rule, key)),
+      onIgnoreGroup: (rule: string, group: string) =>
+        void updateLint((config) => casesOf(rule).filter((each) => each.group === group).reduce((next, each) => withIgnoredCase(next, rule, each.key), config)),
       onDisableRule: (rule: string) => void updateLint((config) => withSeverity(config, rule, "off")),
       onIgnoreInstance: (rule: string, from: number, to: number) => void ignoreInstance(rule, from, to),
     }),
@@ -189,8 +214,42 @@ export const App = () => {
       return;
     }
 
-    setEditorDiagnostics(toEditorDiagnostics(viewRef.current, lspDiagnostics[uri] ?? [], diagnosticHandlers));
-  }, [lspDiagnostics, uri, editorKey, diagnosticHandlers]);
+    setLocated(locate(viewRef.current, lspDiagnostics[uri] ?? []));
+  }, [lspDiagnostics, uri, editorKey]);
+
+  const editorDiagnostics = useMemo(() => toEditorDiagnostics(located, diagnosticHandlers), [located, diagnosticHandlers]);
+
+  /** Put the server's copy of a document into the open editor as one edit, keeping the scroll position and undo history. */
+  const showServerText = (updated: Document) => {
+    setDocuments((current) => current.map((document) => (document.id === updated.id ? updated : document)));
+    const view = viewRef.current;
+    if (!view || updated.id !== activeIdRef.current) {
+      return;
+    }
+
+    const shown = view.state.doc.toString();
+    const next = updated.content;
+    if (shown === next) {
+      return;
+    }
+
+    let prefix = 0;
+    while (prefix < shown.length && prefix < next.length && shown[prefix] === next[prefix]) {
+      prefix += 1;
+    }
+
+    let suffix = 0;
+    while (suffix < shown.length - prefix && suffix < next.length - prefix && shown[shown.length - 1 - suffix] === next[next.length - 1 - suffix]) {
+      suffix += 1;
+    }
+
+    applyingServerText.current = true;
+    try {
+      view.dispatch({ changes: { from: prefix, to: shown.length - suffix, insert: next.slice(prefix, next.length - suffix) }, userEvent: "input.server" });
+    } finally {
+      applyingServerText.current = false;
+    }
+  };
 
   const flushSave = useCallback(async () => {
     const change = dirty.current;
@@ -201,20 +260,79 @@ export const App = () => {
     dirty.current = null;
     try {
       const result = await api.saveDocument(session.id, change.documentId, { content: change.content });
-      setDocuments((current) => current.map((document) => (document.id === result.document.id ? { ...result.document, updatedAt: document.updatedAt } : document)));
+      setDocuments((current) => current.map((document) => (document.id === result.document.id ? { ...result.document, content: dirty.current?.documentId === document.id ? document.content : result.document.content } : document)));
+      setAuditVersion((version) => version + 1);
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.code === "file-changed") {
+        setConflict({ documentId: change.documentId, content: change.content, message: cause.message });
+      } else {
+        setNotice(cause instanceof Error ? cause.message : String(cause));
+      }
+    }
+  }, [session]);
+
+  const dropPendingSave = (documentId: string) => {
+    if (dirty.current?.documentId === documentId) {
+      dirty.current = null;
+      if (saveTimer.current !== null) {
+        window.clearTimeout(saveTimer.current);
+      }
+    }
+  };
+
+  const overwriteFile = async (pending: FileConflict) => {
+    if (!session) {
+      return;
+    }
+
+    const content = dirty.current?.documentId === pending.documentId ? dirty.current.content : pending.content;
+    dropPendingSave(pending.documentId);
+    try {
+      const result = await api.saveDocument(session.id, pending.documentId, { content, overwriteFile: true });
+      setDocuments((current) => current.map((document) => (document.id === result.document.id ? result.document : document)));
+      setConflict(null);
       setAuditVersion((version) => version + 1);
     } catch (cause) {
       setNotice(cause instanceof Error ? cause.message : String(cause));
     }
-  }, [session]);
+  };
+
+  const reloadFromDisk = async (documentId: string) => {
+    if (!session) {
+      return;
+    }
+
+    dropPendingSave(documentId);
+    try {
+      const result = await api.reloadDocument(session.id, documentId);
+      showServerText(result.document);
+      setConflict((current) => (current?.documentId === documentId ? null : current));
+      setAuditVersion((version) => version + 1);
+    } catch (cause) {
+      setNotice(cause instanceof Error ? cause.message : String(cause));
+    }
+  };
+
+  const openLocalFile = async (path: string) => {
+    await flushSave();
+    const result = await api.openFile(path, openFileTarget === "this-session" ? session?.id : undefined);
+    setOpenFileTarget(null);
+    await loadSessions();
+    await openSession(result.session.id, result.document.id);
+  };
 
   const onEditorChange = useCallback(
-    (text: string) => {
+    (text: string, changes: ChangeSet) => {
       if (!uri || !activeDocument) {
         return;
       }
 
+      setLocated((current) => mapThrough(current, changes));
       lspRef.current?.changeDocument(uri, text);
+      if (applyingServerText.current) {
+        return;
+      }
+
       dirty.current = { documentId: activeDocument.id, content: text };
       if (saveTimer.current !== null) {
         window.clearTimeout(saveTimer.current);
@@ -254,9 +372,9 @@ export const App = () => {
     if (job.action === "lint.rewrite" && result.rewrite) {
       const proposed = result.rewrite as Rewrite & { documentId: string };
       setRewrite({ ...proposed, jobId: job.id });
-    } else if (job.action === "lint.rewriteAll" && result.rewriteAll) {
+    } else if ((job.action === "lint.rewriteAll" || job.action === "lint.rewriteIssues") && result.rewriteAll) {
       const proposed = result.rewriteAll as { rewrites: Rewrite[]; documentId: string };
-      setRewriteAll({ rewrites: proposed.rewrites, documentId: proposed.documentId, jobId: job.id });
+      setRewriteAll({ rewrites: proposed.rewrites, documentId: proposed.documentId, jobId: job.id, title: job.action === "lint.rewriteIssues" ? "Rewrite chosen issues" : "Rewrite all issues" });
     } else if (job.action === "factcheck.run" && Array.isArray(result.findings)) {
       setFindings(result.findings as FactFinding[]);
       setTab("issues");
@@ -265,10 +383,18 @@ export const App = () => {
     }
 
     const changed = Array.isArray(result.documentIds) ? (result.documentIds as string[]) : [];
-    const refreshed = await refreshDocuments(session.id);
     if (changed.length > 0) {
       await flushSave();
-      setActiveDocumentId(changed[changed.length - 1]);
+    }
+
+    const refreshed = await refreshDocuments(session.id);
+    if (changed.length > 0) {
+      const shown = refreshed.documents.find((document) => document.id === activeIdRef.current && changed.includes(document.id));
+      if (shown) {
+        showServerText(shown);
+      } else {
+        setActiveDocumentId(changed[changed.length - 1]);
+      }
     } else if (job.action === "novel.testChapter" && typeof result.documentId === "string") {
       setActiveDocumentId(result.documentId);
     }
@@ -413,7 +539,10 @@ export const App = () => {
   };
 
   const deleteDocument = async () => {
-    if (!session || !activeDocument || !window.confirm(`Delete "${activeDocument.title}"?`)) {
+    const question = activeDocument?.file
+      ? `Remove "${activeDocument.title}" from Textoic? The file stays on disk.`
+      : `Delete "${activeDocument?.title}"?`;
+    if (!session || !activeDocument || !window.confirm(question)) {
       return;
     }
 
@@ -427,9 +556,10 @@ export const App = () => {
       return;
     }
 
-    await api.applyRewrite(session.id, rewrite.documentId, rewrite.jobId);
+    await flushSave();
+    const result = await api.applyRewrite(session.id, rewrite.documentId, rewrite.jobId);
     setRewrite(null);
-    await refreshDocuments(session.id);
+    showServerText(result.document);
     setAuditVersion((version) => version + 1);
   };
 
@@ -438,9 +568,10 @@ export const App = () => {
       return;
     }
 
-    await api.applyRewriteAll(session.id, rewriteAll.documentId, rewriteAll.jobId, indexes);
+    await flushSave();
+    const result = await api.applyRewriteAll(session.id, rewriteAll.documentId, rewriteAll.jobId, indexes);
     setRewriteAll(null);
-    await refreshDocuments(session.id);
+    showServerText(result.document);
     setAuditVersion((version) => version + 1);
   };
 
@@ -481,7 +612,7 @@ export const App = () => {
 
   return (
     <div className={panelOpen ? "app" : "app panel-closed"}>
-      <Sidebar sessions={sessions} activeId={session?.id ?? null} onSelect={(id) => void flushSave().then(() => openSession(id))} onNew={() => setDialog("new")} onSettings={() => setDialog("settings")} lspState={lspState} provider={settings ? `${settings.provider} · ${settings.model || "no model"}` : ""} />
+      <Sidebar sessions={sessions} activeId={session?.id ?? null} onSelect={(id) => void flushSave().then(() => openSession(id))} onNew={() => setDialog("new")} onOpenFile={() => setOpenFileTarget("new-session")} onSettings={() => setDialog("settings")} lspState={lspState} provider={settings ? `${settings.provider} · ${settings.model || "no model"}` : ""} />
 
       <main className="main">
         {session ? (
@@ -493,6 +624,7 @@ export const App = () => {
                 ))}
                 <span className="doc-tab" onClick={() => void addDocument()} title="New document in this session">+</span>
                 <label className="doc-tab" title="Upload .txt, .md, .docx or .html as a new document">↑ upload<input type="file" multiple style={{ display: "none" }} onChange={(event) => void uploadDocuments(event.target.files)} /></label>
+                <span className="doc-tab" onClick={() => setOpenFileTarget("this-session")} title="Open a .md or .txt file from disk in this session and edit it in place">Open file</span>
               </div>
               <span className="grow" />
               {(session.template === "tweet" || session.template === "article") && activeDocument && <button className="small" onClick={regenerate}>Generate…</button>}
@@ -512,13 +644,26 @@ export const App = () => {
             {activeDocument && (
               <div className="toolbar" style={{ paddingTop: 4, paddingBottom: 4 }}>
                 <input className="title-input grow" type="text" defaultValue={activeDocument.title} key={activeDocument.id} onBlur={(event) => void renameDocument(event.target.value)} />
+                {activeDocument.file && (
+                  <>
+                    <span className="small-text muted file-path" title={`Every change is written to ${activeDocument.file.path}`}>↔ {shortPath(activeDocument.file)}</span>
+                    <button className="small ghost" onClick={() => void reloadFromDisk(activeDocument.id)} title="Replace the text with the file as it is on disk now">Reload from disk</button>
+                  </>
+                )}
                 <span className="small-text muted">{activeDocument.wordCount} words</span>
-                <button className="small ghost" onClick={() => void deleteDocument()}>Delete</button>
+                <button className="small ghost" onClick={() => void deleteDocument()}>{activeDocument.file ? "Remove" : "Delete"}</button>
+              </div>
+            )}
+            {conflict && conflict.documentId === activeDocument?.id && (
+              <div className="file-conflict" role="alert">
+                <span className="grow">{conflict.message} Your edits since then are not saved yet.</span>
+                <button className="small primary" onClick={() => void overwriteFile(conflict)}>Overwrite the file</button>
+                <button className="small ghost" onClick={() => void reloadFromDisk(conflict.documentId)}>Reload from disk (drop my edits)</button>
               </div>
             )}
             <div className="editor-wrap">
               {activeDocument ? (
-                <Editor key={editorKey} docKey={editorKey} initialText={activeDocument.content} onChange={onEditorChange} onSelection={(from, to) => setSelection([from, to])} diagnostics={editorDiagnostics} onVisible={setVisible} onReady={(view) => { viewRef.current = view; setEditorDiagnostics(toEditorDiagnostics(view, (uri && lspDiagnostics[uri]) || [], diagnosticHandlers)); }} />
+                <Editor key={editorKey} docKey={editorKey} initialText={activeDocument.content} onChange={onEditorChange} onSelection={(from, to) => setSelection([from, to])} diagnostics={editorDiagnostics} onVisible={setVisible} onReady={(view) => { viewRef.current = view; setLocated(locate(view, (uri && lspDiagnostics[uri]) || [])); }} />
               ) : (
                 <div className="empty" style={{ paddingTop: 80 }}>
                   {session.template === "novel" ? "Build and approve the blueprint in the Novel panel, then generate a test chapter." : "No document. Add one with +."}
@@ -553,16 +698,17 @@ export const App = () => {
                 findings={findings}
                 styleIssues={
                   <StyleIssues
-                    diagnostics={(uri && lspDiagnostics[uri]) || []}
+                    diagnostics={located}
                     view={viewRef.current}
                     visible={visible}
                     mode={issueMode}
                     onMode={chooseIssueMode}
                     handlers={{
                       onJump: jumpTo,
-                      onRewrite: (start, end) => activeDocument && void startAction("lint.rewrite", { documentId: activeDocument.id, start, end }, "Rewrite with AI"),
+                      onRewriteChosen: (issues) => activeDocument && issues.length > 0 && void startAction("lint.rewriteIssues", { documentId: activeDocument.id, issues }, issues.length === 1 ? "Rewrite the flagged words with AI" : `Rewrite ${issues.length} chosen issues with AI`),
                       onIgnoreInstance: (rule, from, to) => void ignoreInstance(rule, from, to),
                       onIgnoreCase: diagnosticHandlers.onIgnoreCase,
+                      onIgnoreGroup: diagnosticHandlers.onIgnoreGroup,
                       onDisableRule: diagnosticHandlers.onDisableRule,
                       onApplyAll: askApplyAll,
                     }}
@@ -614,11 +760,18 @@ export const App = () => {
 
       <JobsBar jobs={activeJobs.filter((job) => job.status !== "done" || Date.now() - Date.parse(job.finishedAt ?? job.createdAt) < 60_000)} onDismiss={(jobId) => setJobs((current) => { const next = { ...current }; delete next[jobId]; return next; })} />
 
+      {openFileTarget && (
+        <OpenFileDialog
+          title={openFileTarget === "this-session" ? "Open a file in this session" : "Open a file"}
+          onClose={() => setOpenFileTarget(null)}
+          onOpen={openLocalFile}
+        />
+      )}
       {dialog === "new" && <NewSessionDialog promptMax={rules.promptMaxChars} onClose={() => setDialog(null)} onCreate={createSession} />}
       {dialog === "settings" && settings && <SettingsDialog settings={settings} onClose={() => setDialog(null)} onSaved={(saved) => { setSettings(saved); setDialog(null); }} />}
       {pending && <CostDialog title={pending.title} estimate={pending.estimate} error={pending.error} onClose={() => setPending(null)} onConfirm={() => void confirmAction()} />}
       {applyAll && <ApplyAllDialog request={applyAll} onChoose={(mode) => void runApplyAll(applyAll, mode)} onClose={() => setApplyAll(null)} />}
-      {rewriteAll && <RewriteAllDialog rewrites={rewriteAll.rewrites} onClose={() => setRewriteAll(null)} onApply={applyRewriteAll} />}
+      {rewriteAll && <RewriteAllDialog title={rewriteAll.title} rewrites={rewriteAll.rewrites} onClose={() => setRewriteAll(null)} onApply={applyRewriteAll} />}
       {rewrite && <RewriteDialog rewrite={rewrite} onClose={() => setRewrite(null)} onApply={applyRewrite} />}
       {confirmResearch && session && (
         <ConfirmDialog

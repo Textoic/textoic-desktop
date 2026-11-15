@@ -80,6 +80,42 @@ export interface Document {
   wordCount: number;
   createdAt: string;
   updatedAt: string;
+  /** The local file this document reads from and writes every change to. */
+  file?: LinkedFile;
+}
+
+/**
+ * A text file on the server's disk that a document mirrors. `content` in the
+ * document always uses "\n"; the file keeps its own line ending and BOM.
+ * `hash` is the sha256 of the file text as last read or written, so a change
+ * made outside Textoic is noticed before it is overwritten.
+ */
+export interface LinkedFile {
+  path: string;
+  /** The allowed folder the file is in, so the UI can show a short path. */
+  root: string;
+  hash: string;
+  eol: "\n" | "\r\n";
+  bom: boolean;
+}
+
+export interface FileRoot {
+  path: string;
+  label: string;
+}
+
+export interface FileEntry {
+  name: string;
+  path: string;
+  type: "directory" | "file";
+}
+
+export interface FolderListing {
+  roots: FileRoot[];
+  directory: string;
+  /** null at the top of a root. */
+  parent: string | null;
+  entries: FileEntry[];
 }
 
 export type ContextKind =

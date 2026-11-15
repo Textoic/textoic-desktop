@@ -65,7 +65,8 @@ export const createApp = ({ engine, webDir }: AppOptions) => {
       console.error(cause);
     }
 
-    return c.json({ error: cause instanceof Error ? cause.message : String(cause) }, status as 400);
+    const code = cause instanceof TextoicError ? cause.code : undefined;
+    return c.json({ error: cause instanceof Error ? cause.message : String(cause), ...(code ? { code } : {}) }, status as 400);
   });
 
   const api = new Hono();
@@ -162,10 +163,32 @@ export const createApp = ({ engine, webDir }: AppOptions) => {
     const document = await engine.sessions.updateDocument(
       c.req.param("id"),
       c.req.param("docId"),
-      { content: typeof input.content === "string" ? input.content : undefined, title: typeof input.title === "string" ? input.title : undefined },
+      {
+        content: typeof input.content === "string" ? input.content : undefined,
+        title: typeof input.title === "string" ? input.title : undefined,
+        overwriteFile: input.overwriteFile === true,
+      },
       { actor: HUMAN },
     );
     return c.json({ document });
+  });
+
+  api.post("/sessions/:id/documents/:docId/reload", async (c) => {
+    const document = await engine.sessions.reloadFile(c.req.param("id"), c.req.param("docId"));
+    return c.json({ document });
+  });
+
+  api.get("/files", async (c) => c.json(await engine.files.browse(c.req.query("dir") || undefined)));
+
+  api.post("/files/open", async (c) => {
+    const input = await body(c);
+    if (typeof input.path !== "string" || input.path.trim() === "") {
+      throw new TextoicError("Give the file path.", 400);
+    }
+
+    const sessionId = typeof input.sessionId === "string" && input.sessionId ? input.sessionId : undefined;
+    const { session, document } = await engine.sessions.openFile(input.path.trim(), sessionId);
+    return c.json({ session, document }, 201);
   });
 
   api.delete("/sessions/:id/documents/:docId", async (c) => {

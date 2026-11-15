@@ -165,6 +165,7 @@ label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px
 
 .rules-editor { display: flex; flex-direction: column; gap: 4px; max-height: 40vh; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
 .rules-editor .rule { border-bottom: 1px solid var(--line); padding: 4px 0; }
+.rules-editor .rule > .row select { width: auto; flex: none; }
 .rules-editor .rule:last-child { border-bottom: none; }
 .rules-editor button.link { background: none; border: none; color: inherit; text-align: left; cursor: pointer; padding: 0; }
 .rules-editor .rule-details { padding: 4px 8px 8px; font-size: 13px; }
@@ -180,6 +181,10 @@ label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px
 button.link { background: none; border: none; padding: 0; color: var(--primary); font-size: 12px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .issue-quote { font-family: Georgia, serif; font-size: 13px; }
 .issue-rule { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--primary); }
+.issue-head { align-items: flex-start; gap: 8px; }
+.issue-head input[type="checkbox"], .issue-group-head input[type="checkbox"] { margin-top: 3px; flex: none; }
+.issue.chosen { background: color-mix(in srgb, var(--primary) 8%, var(--panel)); }
+.chosen-bar { gap: 8px; align-items: center; margin-bottom: 8px; min-height: 28px; }
 .issue-actions { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; }
 .issue-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
 .issue-group-head { align-items: center; }
@@ -192,3 +197,12 @@ button.link.group-toggle { color: var(--ink); text-decoration: none; font-weight
 .choice { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); cursor: pointer; }
 .choice:hover:not(:disabled) { border-color: var(--primary); }
 .choice:disabled { opacity: 0.5; cursor: default; }
+
+.file-list { border: 1px solid var(--line); border-radius: 6px; max-height: 45vh; overflow: auto; }
+.file-entry { padding: 6px 10px; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 13px; }
+.file-entry:last-child { border-bottom: none; }
+.file-entry:hover { background: var(--bg); }
+.file-path { max-width: 40ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-conflict { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; font-size: 13px; background: color-mix(in srgb, var(--warn) 18%, var(--panel)); border-bottom: 1px solid var(--warn); }
+.rule-groups { margin: 6px 0 10px; }
+.ignored-chips { max-height: 120px; overflow-y: auto; }

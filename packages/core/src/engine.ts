@@ -1,10 +1,12 @@
-import { resolve } from "node:path";
+import { homedir } from "node:os";
+import { delimiter, resolve } from "node:path";
 import { builtinActions, type ActionDeps } from "./actions/definitions.js";
 import { JobRegistry } from "./actions/jobs.js";
 import { ActionRunner, type ProviderFactory } from "./actions/runner.js";
 import { AuditService } from "./audit/service.js";
 import { ContextService } from "./context/store.js";
 import { FactCheckService } from "./factcheck/service.js";
+import { LocalFiles } from "./files/local.js";
 import { LintService } from "./lint/service.js";
 import { listModels, providerFrom, type ProviderChoice } from "./providers/index.js";
 import { ResearchService } from "./research/service.js";
@@ -19,12 +21,19 @@ export interface TextoicOptions {
   storage?: Storage;
   fetchFn?: typeof fetch;
   providerFactory?: ProviderFactory;
+  /**
+   * Folders whose .md and .txt files can be opened and edited in place.
+   * Defaults to TEXTOIC_FILES (separated like PATH), else the home folder.
+   * Pass [] to turn local files off.
+   */
+  fileRoots?: string[];
 }
 
 export class Textoic {
   readonly dataDir: string;
   readonly storage: Storage;
   readonly audit: AuditService;
+  readonly files: LocalFiles;
   readonly sessions: SessionService;
   readonly context: ContextService;
   readonly lint: LintService;
@@ -43,7 +52,8 @@ export class Textoic {
     this.fetchFn = options.fetchFn ?? fetch;
     this.factory = options.providerFactory ?? ((settings, choice) => providerFrom(settings, choice, this.fetchFn));
     this.audit = new AuditService(this.storage, () => this.cachedSettings?.auditCoalesceMs ?? defaultSettings().auditCoalesceMs);
-    this.sessions = new SessionService(this.storage, this.audit);
+    this.files = new LocalFiles(options.fileRoots ?? defaultFileRoots());
+    this.sessions = new SessionService(this.storage, this.audit, this.files);
     this.context = new ContextService(this.storage, this.audit);
     this.lint = new LintService(() => this.settings());
     this.research = new ResearchService(this.storage, this.context, this.dataDir);
@@ -105,5 +115,8 @@ export class Textoic {
     return this.factory(await this.settings(), choice);
   }
 }
+
+const defaultFileRoots = () =>
+  process.env.TEXTOIC_FILES ? process.env.TEXTOIC_FILES.split(delimiter).filter(Boolean) : [homedir()];
 
 export const createTextoic = (options: TextoicOptions = {}) => new Textoic(options);

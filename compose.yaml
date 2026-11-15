@@ -1,0 +1,57 @@
+# Runs Textoic Desktop in Docker against the code on disk, and rebuilds and
+# restarts it when this repo or a sibling library changes. See docs/docker.md.
+#
+#   docker compose up -d --build
+#   app:     http://localhost:4757
+#   control: http://localhost:4758  (build log, rebuild and reinstall buttons)
+name: textoic-desktop
+
+services:
+  app:
+    build: ./docker
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${TEXTOIC_PORT:-4757}:4747"
+      - "127.0.0.1:${TEXTOIC_CONTROL_PORT:-4758}:4748"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      APP_URL: "http://localhost:${TEXTOIC_PORT:-4757}"
+      # Ports on the host that 127.0.0.1:<port> inside the container forwards to,
+      # so the saved settings (Ollama on 11434, SearXNG on 8080) work unchanged.
+      FORWARD_TO_HOST: "11434,8080"
+      # Seconds between scans for changed files. Docker Desktop on Windows does
+      # not pass file events into containers, so the supervisor polls.
+      POLL_SECONDS: "1.5"
+      # Folders whose .md and .txt files "Open File" can edit in place.
+      TEXTOIC_FILES: /files/Documents
+    volumes:
+      # Source, mounted at the same relative layout so link:../../../deepresearch resolves.
+      - .:/work/textoic-desktop
+      - ../deepresearch:/work/deepresearch
+      - ../enlint-lsp:/work/enlint-lsp
+      - ../enlint:/work/enlint
+      - ../artisan:/work/artisan
+      # Your Documents folder, for "Open File". Point TEXTOIC_FILES_HOST elsewhere to change it.
+      - ${TEXTOIC_FILES_HOST:-~/Documents}:/files/Documents
+      # Linux node_modules live in volumes; the Windows ones on disk are never touched.
+      - nm-root:/work/textoic-desktop/node_modules
+      - nm-core:/work/textoic-desktop/packages/core/node_modules
+      - nm-server:/work/textoic-desktop/packages/server/node_modules
+      - nm-web:/work/textoic-desktop/packages/web/node_modules
+      - nm-deepresearch:/work/deepresearch/node_modules
+      - nm-enlint-lsp:/work/enlint-lsp/node_modules
+      - nm-enlint:/work/enlint/node_modules
+      - nm-artisan:/work/artisan/node_modules
+      - pnpm-store:/pnpm-store
+
+volumes:
+  nm-root:
+  nm-core:
+  nm-server:
+  nm-web:
+  nm-deepresearch:
+  nm-enlint-lsp:
+  nm-enlint:
+  nm-artisan:
+  pnpm-store:

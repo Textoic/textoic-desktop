@@ -63,9 +63,12 @@ export const sleep = (ms: number, signal?: AbortSignal) =>
 
 export class TextoicError extends Error {
   readonly status: number;
-  constructor(message: string, status = 400) {
+  /** A stable name for errors the UI reacts to, such as "file-changed". */
+  readonly code?: string;
+  constructor(message: string, status = 400, code?: string) {
     super(message);
     this.name = "TextoicError";
     this.status = status;
+    this.code = code;
   }
 }

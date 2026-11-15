@@ -54,4 +54,27 @@ describe("lsp socket", () => {
     sockets.close();
     server.close();
   });
+
+  it("answers a client that speaks before the server has read its settings", async () => {
+    const storage = new MemoryStorage();
+    const read = storage.settings.get;
+    storage.settings.get = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      return read();
+    };
+    const engine = new Textoic({ storage });
+    const server = createServer();
+    const sockets = attachSockets(server, engine);
+    const port = await listening(server);
+    const socket = new WebSocket(`ws://127.0.0.1:${port}/lsp`);
+    const received: Message[] = [];
+    socket.on("message", (data) => received.push(JSON.parse(String(data)) as Message));
+    await new Promise((resolve) => socket.once("open", resolve));
+    socket.send(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { processId: null, rootUri: null, capabilities: {} } }));
+    await until(() => received.some((message) => message.id === 1), Date.now() + 5_000);
+
+    socket.close();
+    sockets.close();
+    server.close();
+  });
 });
