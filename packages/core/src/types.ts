@@ -44,12 +44,29 @@ export interface ArticleSettings {
   maxWords: number;
 }
 
+/**
+ * Conventions every passage of a novel follows. The keys and labels match the
+ * passage writer's input (templates/novel/passage-plan.ts), which a trained writer reads.
+ */
+export interface NovelConventions {
+  /** Who narrates, and from where: "first person, the girl", "third person, omniscient". */
+  pov?: string;
+  tense?: string;
+  /** How characters are referred to. Empty means ordinary personal names. */
+  naming?: string;
+  /** How dialogue is set on the page: quotation marks or none, own paragraph, tags. */
+  dialogue?: string;
+  /** The narrator's register in plain words. */
+  register?: string;
+}
+
 export interface NovelSettings {
   prompt: string;
   wordCount: number;
   genre: string;
   nsfw: boolean;
   stylePrompt?: string;
+  conventions?: NovelConventions;
 }
 
 export type TemplateSettings = TweetSettings | ArticleSettings | NovelSettings;

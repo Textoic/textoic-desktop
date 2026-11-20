@@ -1,4 +1,18 @@
-import type { NovelBlueprint, NovelSettings } from "../../types.js";
+import type { NovelBlueprint, NovelConventions, NovelSettings } from "../../types.js";
+
+/** Labels shared with the passage writer's input; see passage-plan.ts. */
+export const CONVENTION_LABELS: [keyof NovelConventions, string][] = [
+  ["pov", "Point of view"],
+  ["tense", "Tense"],
+  ["naming", "Naming"],
+  ["dialogue", "Dialogue"],
+  ["register", "Register"],
+];
+
+export const conventionLines = (conventions?: NovelConventions) =>
+  CONVENTION_LABELS.filter(([key]) => conventions?.[key]?.trim()).map(
+    ([key, label]) => `${label}: ${(conventions?.[key] ?? "").replace(/\s+/g, " ").trim()}`,
+  );
 
 const list = (items: unknown): string[] =>
   Array.isArray(items) ? items.filter((item): item is string => typeof item === "string") : [];
@@ -20,6 +34,7 @@ export const renderSettings = (settings: NovelSettings) =>
     `Target length: about ${settings.wordCount} words`,
     settings.nsfw ? "The story contains explicit scenes." : "The story contains no explicit scenes.",
     settings.stylePrompt ? `Style notes: ${settings.stylePrompt.trim()}` : "",
+    ...conventionLines(settings.conventions),
   ]
     .filter((line) => line !== "")
     .join("\n");

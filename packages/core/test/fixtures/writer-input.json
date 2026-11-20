@@ -1,0 +1,260 @@
+{
+  "note": "Made by humanizer-lab/trainer/make_plan_pairs.py (writer_input, entries_for). Regenerate when either side changes.",
+  "cases": [
+    {
+      "bibleRows": [
+        {
+          "names": [
+            "the keeper",
+            "I",
+            "the narrator"
+          ],
+          "who": "Runs the lighthouse.",
+          "facts": [
+            "Lost a brother at sea.",
+            "Hates radios.",
+            "Counts waves.",
+            "Is fifty.",
+            "Fifth fact dropped."
+          ]
+        },
+        {
+          "names": [
+            "the pilot",
+            "he"
+          ],
+          "who": "Brings supplies.",
+          "facts": []
+        },
+        {
+          "names": [
+            "the coastguard"
+          ],
+          "who": "Far away.",
+          "facts": [
+            "Never answers."
+          ]
+        },
+        {
+          "names": [
+            "the lamp room"
+          ],
+          "who": "",
+          "facts": [
+            "Top of the tower."
+          ]
+        }
+      ],
+      "input": {
+        "kind": "novel",
+        "conventions": {
+          "pov": "first person,\n the keeper",
+          "tense": "present",
+          "naming": "No personal names; roles only.",
+          "dialogue": "",
+          "register": "plain  and dry",
+          "never": [
+            "names"
+          ]
+        },
+        "entries": [
+          {
+            "handle": "the keeper",
+            "line": "Runs the lighthouse. Facts: Lost a brother at sea.; Hates radios.; Counts waves.; Is fifty."
+          },
+          {
+            "handle": "the pilot",
+            "line": "Brings supplies."
+          },
+          {
+            "handle": "the coastguard",
+            "line": "Far away. Facts: Never answers."
+          },
+          {
+            "handle": "the lamp room",
+            "line": "Facts: Top of the tower."
+          }
+        ],
+        "sectionTitle": "The Frozen Wave",
+        "sectionEvents": [
+          "The wave stops.",
+          " The keeper  climbs. "
+        ],
+        "previous": "  The night was long.\n\nToo long. ",
+        "plan": {
+          "present": [
+            "the narrator",
+            "he"
+          ],
+          "place": "the lamp room",
+          "beats": [
+            "The narrator  climbs the stairs.",
+            "He waits below; the coastguard is called."
+          ],
+          "established": [
+            "The wave froze last night."
+          ],
+          "new": []
+        },
+        "words": 150
+      },
+      "expected": "Kind: novel\n\nConventions:\nPoint of view: first person, the keeper\nTense: present\nNaming: No personal names; roles only.\nRegister: plain and dry\n\nCharacters and places:\n- the keeper: Runs the lighthouse. Facts: Lost a brother at sea.; Hates radios.; Counts waves.; Is fifty.\n- the pilot: Brings supplies.\n- the coastguard: Far away. Facts: Never answers.\n- the lamp room: Facts: Top of the tower.\n\nSection: The Frozen Wave\nSection events:\n- The wave stops.\n- The keeper climbs.\n\nPrevious passage:\nThe night was long.\n\nToo long.\n\nPlan (about 150 words):\nPresent: the narrator, he\nPlace: the lamp room\nBeats:\n- The narrator climbs the stairs.\n- He waits below; the coastguard is called.\nEstablished:\n- The wave froze last night.\nNew:\n(none)"
+    },
+    {
+      "bibleRows": [
+        {
+          "names": [
+            "the keeper",
+            "I",
+            "the narrator"
+          ],
+          "who": "Runs the lighthouse.",
+          "facts": [
+            "Lost a brother at sea.",
+            "Hates radios.",
+            "Counts waves.",
+            "Is fifty.",
+            "Fifth fact dropped."
+          ]
+        },
+        {
+          "names": [
+            "the pilot",
+            "he"
+          ],
+          "who": "Brings supplies.",
+          "facts": []
+        },
+        {
+          "names": [
+            "the coastguard"
+          ],
+          "who": "Far away.",
+          "facts": [
+            "Never answers."
+          ]
+        },
+        {
+          "names": [
+            "the lamp room"
+          ],
+          "who": "",
+          "facts": [
+            "Top of the tower."
+          ]
+        }
+      ],
+      "input": {
+        "kind": "novel",
+        "conventions": {
+          "pov": "first person,\n the keeper",
+          "tense": "present",
+          "naming": "No personal names; roles only.",
+          "dialogue": "",
+          "register": "plain  and dry",
+          "never": [
+            "names"
+          ]
+        },
+        "entries": [],
+        "sectionTitle": "The Frozen Wave",
+        "sectionEvents": [
+          "The wave stops.",
+          " The keeper  climbs. "
+        ],
+        "previous": "  The night was long.\n\nToo long. ",
+        "plan": {
+          "present": [],
+          "place": "the shore",
+          "beats": [
+            "Nothing moves."
+          ],
+          "established": [],
+          "new": [
+            "The sea is silent."
+          ]
+        },
+        "words": 150
+      },
+      "expected": "Kind: novel\n\nConventions:\nPoint of view: first person, the keeper\nTense: present\nNaming: No personal names; roles only.\nRegister: plain and dry\n\nCharacters and places:\n(none)\n\nSection: The Frozen Wave\nSection events:\n- The wave stops.\n- The keeper climbs.\n\nPrevious passage:\nThe night was long.\n\nToo long.\n\nPlan (about 150 words):\nPresent: \nPlace: the shore\nBeats:\n- Nothing moves.\nEstablished:\n(none)\nNew:\n- The sea is silent."
+    },
+    {
+      "bibleRows": [
+        {
+          "names": [
+            "the keeper",
+            "I",
+            "the narrator"
+          ],
+          "who": "Runs the lighthouse.",
+          "facts": [
+            "Lost a brother at sea.",
+            "Hates radios.",
+            "Counts waves.",
+            "Is fifty.",
+            "Fifth fact dropped."
+          ]
+        },
+        {
+          "names": [
+            "the pilot",
+            "he"
+          ],
+          "who": "Brings supplies.",
+          "facts": []
+        },
+        {
+          "names": [
+            "the coastguard"
+          ],
+          "who": "Far away.",
+          "facts": [
+            "Never answers."
+          ]
+        },
+        {
+          "names": [
+            "the lamp room"
+          ],
+          "who": "",
+          "facts": [
+            "Top of the tower."
+          ]
+        }
+      ],
+      "input": {
+        "kind": "novel",
+        "conventions": {
+          "pov": "first person,\n the keeper",
+          "tense": "present",
+          "naming": "No personal names; roles only.",
+          "dialogue": "",
+          "register": "plain  and dry",
+          "never": [
+            "names"
+          ]
+        },
+        "entries": [],
+        "sectionTitle": "The Frozen Wave",
+        "sectionEvents": [
+          "The wave stops.",
+          " The keeper  climbs. "
+        ],
+        "previous": "",
+        "plan": {
+          "present": [],
+          "place": "the shore",
+          "beats": [
+            "Nothing moves."
+          ],
+          "established": [],
+          "new": [
+            "The sea is silent."
+          ]
+        },
+        "words": 150
+      },
+      "expected": "Kind: novel\n\nConventions:\nPoint of view: first person, the keeper\nTense: present\nNaming: No personal names; roles only.\nRegister: plain and dry\n\nCharacters and places:\n(none)\n\nSection: The Frozen Wave\nSection events:\n- The wave stops.\n- The keeper climbs.\n\nPrevious passage:\n(This passage opens the section.)\n\nPlan (about 150 words):\nPresent: \nPlace: the shore\nBeats:\n- Nothing moves.\nEstablished:\n(none)\nNew:\n- The sea is silent."
+    }
+  ]
+}

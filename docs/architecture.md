@@ -81,6 +81,16 @@ The Issues tab lists style issues from the raw LSP diagnostics (rule, case and f
 
 `lint.rewriteAll` lints the document once, takes the paragraphs with issues from enlint-lsp's `passagesWithProblems`, and runs the same audited rewrite as `lint.rewrite` on each, one after another, so the cost dialog lists one planned call per paragraph and the audit entry holds every call. The job result keeps every rewrite with its verdict; the dialog ticks the ones that passed, and `POST /documents/:id/rewrite-all` applies the ticked indexes with `withRewrites` in one document update, refusing with 409 if the document changed since the job ran. A server test drives the whole path with a fake provider.
 
+### 2026-11-20 — novel conventions and the passage plan contract
+
+The humanized-style work (`humanizer-lab`) found that prompted models develop each point and scene in ways LLM judges catch, and that a model trained on the owner's novels writes in his style when it is given a plan of what happens. So a novel will be written in two steps below the scene: a planner splits each scene outline into passage plans of about 150 words, and a passage writer turns each plan into text.
+
+`templates/novel/passage-plan.ts` holds that contract: `PassagePlanSchema` (present, place, beats, established, new: events and reported dialogue only, no description, no quotation, letters reported point by point, a first-person narrator called "the narrator"), `scenePassagesPrompt` (top-down planning from a scene outline) and `writerInput`, the exact text the writer receives. humanizer-lab builds the same plans bottom-up from the owner's novels to train the writer, and the same input in Python (`trainer/make_plan_pairs.py`). `test/fixtures/writer-input.json` is made by that Python code and `test/passage-plan.test.ts` checks the TypeScript against it, so the two cannot drift silently: change both and regenerate the fixture.
+
+`NovelSettings.conventions` (point of view, tense, naming, dialogue, register) feeds every blueprint prompt and the writer input. When `naming` is set, the protagonist and character steps ask for the handle the story uses ("the woman", "my friend from school") in place of a real-world name; both of the owner's novels name no character, and models given no rule invent names.
+
+Not wired yet: no action calls `scenePassagesPrompt`, and chapters are still written one scene per call. The writer is a local model with no provider in the app yet; wiring waits for it to pass the lab's tests.
+
 ### 2026-09-27 — linting moved to enlint-lsp; the app keeps the audited rewrite
 
 The Textoic family now has three editors (this app, the VS Code extension and textoic.com), and all three need the same linting, config and rewrite prompt. `packages/lsp`, `lint/incremental.ts`, `lint/parser.ts` and the Markdown masking moved to `@textoic/enlint-lsp`; `english-lint` and `nlp` became `@textoic/enlint` and `@textoic/artisan`. `LintService` is now a thin wrapper that resolves `settings.lint` and calls `lintText`.

@@ -30,6 +30,18 @@ A dialogue beat is a short description of an action or thought inserted within o
 Do NOT provide any commentary, quotation or additional information, only the requested text. Don't describe what you have done, or give an overview of the presented text, only return the text.`,
 });
 
+/** What the "name" field holds: a real name, or the handle the naming convention calls for. */
+export const nameRule = (settings: NovelSettings, who: "protagonist" | "secondary") => {
+  const naming = settings.conventions?.naming?.trim();
+  if (naming) {
+    return `the exact phrase the story uses to refer to this character, following the story's naming convention: ${naming}`;
+  }
+
+  return who === "protagonist"
+    ? `Avoid obvious fantasy names like "Elara", "Liara", "Elias", "Aris", "Kenji", "Anya", "Thompson". Prefer real names from the real world congruent with the character's ethnicity and personality. Acronyms or nicknames are fine.`
+    : "real-world names congruent with the character, nationality and personality; avoid obvious fantasy names";
+};
+
 const soFar = (settings: NovelSettings, blueprint: NovelBlueprint) =>
   `The story so far, as a blueprint we have been building together (the writer may have edited it by hand; treat it as authoritative):\n\n${renderBlueprint(blueprint, settings)}`;
 
@@ -55,7 +67,7 @@ Provide the overview as JSON with: tone, genres (primary and secondary), structu
 export const protagonistPrompt = (settings: NovelSettings, blueprint: NovelBlueprint) => `${soFar(settings, blueprint)}
 
 Based on the core story elements, create a detailed protagonist profile that best fits this story. Include:
-- name: Avoid obvious fantasy names like "Elara", "Liara", "Elias", "Aris", "Kenji", "Anya", "Thompson". Prefer real names from the real world congruent with the character's ethnicity and personality. Acronyms or nicknames are fine.
+- name: ${nameRule(settings, "protagonist")}
 - age and physicalDescription.
 - traits: the salient Big Five traits.
 - flaw: the main flaw. It shapes their model of the world and how that model is, in some way, incorrect. We see the model through their actions, motivations and thoughts, and they use it to assert control over the world around them.
@@ -76,7 +88,7 @@ Each role is one of these archetypes:
 - Ally: supportive companion, resource or sidekick, often with their own subplot.
 - Trickster: wit, humor or cunning that challenges conventions and can teach through unconventional means.
 
-For each character give name (real-world names congruent with the character, nationality and personality; avoid obvious fantasy names), role, relationship (to the protagonist), physicalDescription, motivation, conflict and arc.`;
+For each character give name (${nameRule(settings, "secondary")}), role, relationship (to the protagonist), physicalDescription, motivation, conflict and arc.`;
 
 export const worldPrompt = (settings: NovelSettings, blueprint: NovelBlueprint) => `${soFar(settings, blueprint)}
 

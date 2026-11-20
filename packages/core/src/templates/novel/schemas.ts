@@ -17,7 +17,7 @@ export const CoreStoryElementsSchema = z.object({
 });
 
 export const ProtagonistSchema = z.object({
-  name: text("Full name, a real-world name congruent with the character"),
+  name: text("How the story refers to the character: a full real-world name, or the handle the naming convention calls for"),
   age: text("Age"),
   physicalDescription: text("Key physical attributes"),
   traits: list("Salient personality traits in Big Five terms"),
@@ -29,7 +29,7 @@ export const ProtagonistSchema = z.object({
 });
 
 export const SecondaryCharacterSchema = z.object({
-  name: text("Full name"),
+  name: text("How the story refers to the character: a full name, or the handle the naming convention calls for"),
   role: text("Archetype: Mentor, Threshold Guardian, Herald, Shapeshifter, Shadow, Ally or Trickster"),
   relationship: text("Relationship to the protagonist"),
   physicalDescription: text("Key physical attributes"),
