@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { renderBlueprint } from "../src/templates/novel/render.js";
-import { remainingSteps } from "../src/templates/novel/blueprint.js";
+import { renderBlueprint } from "@humanizer/flow/novel";
+import { remainingSteps } from "@humanizer/flow/novel";
 import type { NovelSettings } from "../src/types.js";
 import { FakeProvider, engineWith, lastUserMessage, waitForJob } from "./helpers.js";
 

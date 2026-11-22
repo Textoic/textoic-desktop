@@ -13,8 +13,8 @@ import type { ResearchService } from "../research/service.js";
 import type { SessionService } from "../sessions/service.js";
 import type { Storage } from "../storage/storage.js";
 import { ARTICLE_MAX_WORDS, ARTICLE_MIN_WORDS, generateArticle, plannedArticleCalls } from "../templates/article.js";
-import { generateBlueprintSteps, plannedBlueprintCalls, remainingSteps } from "../templates/novel/blueprint.js";
-import { generateChapter, plannedChapterCalls } from "../templates/novel/chapter.js";
+import { generateBlueprintSteps, plannedBlueprintCalls, remainingSteps } from "@humanizer/flow/novel";
+import { generateChapter, plannedChapterCalls } from "@humanizer/flow/novel";
 import { generateTweet, plannedTweetCalls, PROMPT_MAX_CHARS } from "../templates/tweet.js";
 import {
   BLUEPRINT_STEPS,

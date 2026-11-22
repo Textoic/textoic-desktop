@@ -15,7 +15,7 @@ import type {
 } from "../types.js";
 import { basename } from "node:path";
 import { countWords, id, now, sha256, TextoicError, titleFromText } from "../util.js";
-import { renderBlueprint } from "../templates/novel/render.js";
+import { renderBlueprint } from "@humanizer/flow/novel";
 
 export interface CreateSessionOptions {
   title?: string;

@@ -40,9 +40,9 @@ export { builtinActions, type ActionDefinition, type ActionDeps, type ActionOutc
 export { estimateFor, formatUsd, type PlannedCall } from "./cost.js";
 export { generateTweet, TWEET_MAX_CHARS, PROMPT_MAX_CHARS } from "./templates/tweet.js";
 export { generateArticle, ARTICLE_MIN_WORDS, ARTICLE_MAX_WORDS } from "./templates/article.js";
-export { generateBlueprintSteps, remainingSteps, isStepDone } from "./templates/novel/blueprint.js";
-export { generateChapter } from "./templates/novel/chapter.js";
-export { renderBlueprint } from "./templates/novel/render.js";
+export { generateBlueprintSteps, remainingSteps, isStepDone } from "@humanizer/flow/novel";
+export { generateChapter } from "@humanizer/flow/novel";
+export { renderBlueprint } from "@humanizer/flow/novel";
 export {
   PassagePlanSchema,
   ScenePassagesSchema,
@@ -53,7 +53,7 @@ export {
   writerInput,
   type PassagePlan,
   type WriterEntry,
-} from "./templates/novel/passage-plan.js";
-export { reviewPromptBlueprint } from "./templates/novel/review.js";
-export { reviewEditLoop, applyReviewFindings } from "./templates/novel/review-loop.js";
+} from "@humanizer/flow/novel";
+export { reviewPromptBlueprint } from "@humanizer/flow/novel";
+export { reviewEditLoop, applyReviewFindings } from "@humanizer/flow/novel";
 export { countWords, estimateTokens, sha256, titleFromText, TextoicError } from "./util.js";

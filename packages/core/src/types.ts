@@ -1,8 +1,9 @@
 import type { TextoicConfig } from "@textoic/enlint-lsp/config";
 import type { IgnoredInstance, IgnoredInstances } from "@textoic/enlint-lsp/issues";
-import type { BlueprintReviewReport } from "./templates/novel/review-loop.js";
+import type { BlueprintReviewReport, NovelConventions, NovelSettings, CoreStoryElements, ProtagonistProfile, SecondaryCharacter, WorldSettings, PlotPoint, NovelFramework, NovelPartPlan, ChapterPlan, PartOutline, SceneOutline, ChapterOutline, NovelBlueprint, BlueprintStep } from "@humanizer/flow/novel";
 
-export type { BlueprintReviewReport, BlueprintReviewRound, BlueprintFinding } from "./templates/novel/review-loop.js";
+export type { BlueprintReviewReport, BlueprintReviewRound, BlueprintFinding } from "@humanizer/flow/novel";
+export type { NovelConventions, NovelSettings, CoreStoryElements, ProtagonistProfile, SecondaryCharacter, WorldSettings, PlotPoint, NovelFramework, NovelPartPlan, ChapterPlan, PartOutline, SceneOutline, ChapterOutline, NovelBlueprint, BlueprintStep };
 
 export type { IgnoredInstance, IgnoredInstances, TextoicConfig };
 
@@ -42,31 +43,6 @@ export interface ArticleSettings {
   prompt: string;
   minWords: number;
   maxWords: number;
-}
-
-/**
- * Conventions every passage of a novel follows. The keys and labels match the
- * passage writer's input (templates/novel/passage-plan.ts), which a trained writer reads.
- */
-export interface NovelConventions {
-  /** Who narrates, and from where: "first person, the girl", "third person, omniscient". */
-  pov?: string;
-  tense?: string;
-  /** How characters are referred to. Empty means ordinary personal names. */
-  naming?: string;
-  /** How dialogue is set on the page: quotation marks or none, own paragraph, tags. */
-  dialogue?: string;
-  /** The narrator's register in plain words. */
-  register?: string;
-}
-
-export interface NovelSettings {
-  prompt: string;
-  wordCount: number;
-  genre: string;
-  nsfw: boolean;
-  stylePrompt?: string;
-  conventions?: NovelConventions;
 }
 
 export type TemplateSettings = TweetSettings | ArticleSettings | NovelSettings;
@@ -378,122 +354,6 @@ export interface ResearchRecord {
   model: string;
   provider: ProviderKind;
 }
-
-export interface CoreStoryElements {
-  tone: string;
-  genres: string[];
-  structure: string;
-  keyStages: string[];
-  coreTheme: string;
-  emotionalJourney: string;
-  initialSynopsis: string;
-  worldRules: string[];
-}
-
-export interface ProtagonistProfile {
-  name: string;
-  age: string;
-  physicalDescription: string;
-  traits: string[];
-  flaw: string;
-  desires: string[];
-  fears: string[];
-  background: string;
-  arc: string;
-}
-
-export interface SecondaryCharacter {
-  id: string;
-  name: string;
-  role: string;
-  relationship: string;
-  physicalDescription: string;
-  motivation: string;
-  conflict: string;
-  arc: string;
-}
-
-export interface WorldSettings {
-  primaryLocations: string[];
-  timeframe: string;
-  atmosphere: string;
-  naturalLaws: string[];
-  supernaturalElements: string[];
-  consequences: string[];
-  powerStructures: string;
-  conflicts: string;
-  symbols: string[];
-}
-
-export interface PlotPoint {
-  id: string;
-  name: string;
-  description: string;
-  wordCountLocation: number;
-  characterImpact: string;
-}
-
-export interface NovelFramework {
-  title: string;
-  hook: string;
-  ignitionPoint: string;
-  plotPoints: PlotPoint[];
-  climax: string;
-  resolution: string;
-  characterTransformation: string;
-}
-
-export interface NovelPartPlan {
-  number: number;
-  title: string;
-  synopsis: string;
-  wordCount: number;
-}
-
-export interface ChapterPlan {
-  number: number;
-  title: string;
-  synopsis: string;
-  wordCount: number;
-  nsfw: boolean;
-}
-
-export interface PartOutline {
-  partNumber: number;
-  chapters: ChapterPlan[];
-}
-
-export interface SceneOutline {
-  number: number;
-  wordCount: number;
-  synopsis: string;
-  nsfw: boolean;
-}
-
-export interface ChapterOutline {
-  partNumber: number;
-  chapterNumber: number;
-  scenes: SceneOutline[];
-}
-
-export interface NovelBlueprint {
-  coreElements?: CoreStoryElements;
-  protagonist?: ProtagonistProfile;
-  characters?: SecondaryCharacter[];
-  world?: WorldSettings;
-  framework?: NovelFramework;
-  parts?: NovelPartPlan[];
-  partOutlines?: PartOutline[];
-}
-
-export type BlueprintStep =
-  | "coreElements"
-  | "protagonist"
-  | "characters"
-  | "world"
-  | "framework"
-  | "parts"
-  | "partOutlines";
 
 export const BLUEPRINT_STEPS: BlueprintStep[] = [
   "coreElements",

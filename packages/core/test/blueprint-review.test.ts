@@ -5,12 +5,12 @@ import {
   reviewEditLoop,
   reviewFindingsFrom,
   type BlueprintFinding,
-} from "../src/templates/novel/review-loop.js";
-import { reviewPromptBlueprint } from "../src/templates/novel/review.js";
+} from "@humanizer/flow/novel";
+import { reviewPromptBlueprint } from "@humanizer/flow/novel";
 import {
   blueprintStringPaths,
   blueprintReviewMessages,
-} from "../src/templates/novel/review.js";
+} from "@humanizer/flow/novel";
 import { TraceContext } from "../src/actions/context.js";
 import {
   FakeProvider,

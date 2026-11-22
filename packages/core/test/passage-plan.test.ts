@@ -9,9 +9,9 @@ import {
   sceneEvents,
   scenePassagesPrompt,
   writerInput,
-} from "../src/templates/novel/passage-plan.js";
-import { nameRule } from "../src/templates/novel/prompts.js";
-import { renderSettings } from "../src/templates/novel/render.js";
+} from "@humanizer/flow/novel";
+import { nameRule } from "@humanizer/flow/novel";
+import { renderSettings } from "@humanizer/flow/novel";
 import type { NovelSettings } from "../src/types.js";
 
 interface FixtureCase {
