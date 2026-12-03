@@ -5,8 +5,9 @@ import { createApp } from "../src/app.js";
 
 type Request = { messages: { role: string; content: string }[] };
 
-const fixes = (request: Request) =>
-  (request.messages.at(-1)?.content ?? "").includes("written") ? "The committee wrote the report." : "The room was filthy.";
+const FIXED = "The room was filthy.\n\nThis is fine.\n\nThe committee wrote the report.";
+
+const fixes = (_request: Request) => FIXED;
 
 const provider = {
   kind: "openrouter" as const,
@@ -30,7 +31,7 @@ const finished = async (engine: Textoic, jobId: string) => {
 };
 
 describe("rewrite all issues", () => {
-  it("estimates one call per paragraph, proposes rewrites and applies the chosen ones", async () => {
+  it("packs short paragraphs into one part, proposes its rewrite and applies it once", async () => {
     const engine = new Textoic({ storage: new MemoryStorage(), dataDir: "data-test", providerFactory: () => provider as never });
     const app = createApp({ engine });
     const session = await engine.sessions.create({ title: "Draft" });
@@ -39,21 +40,18 @@ describe("rewrite all issues", () => {
     await engine.sessions.updateDocument(session.id, documentId, { content: text }, { actor: { kind: "human" }, action: "document.edit", summary: "typed" });
 
     const estimate = await engine.actions.estimate("lint.rewriteAll", { sessionId: session.id, params: { documentId } });
-    assert.equal(estimate.calls, 2);
+    assert.equal(estimate.calls, 1);
 
     const job = await engine.actions.start("lint.rewriteAll", { sessionId: session.id, params: { documentId } });
     const done = await finished(engine, job.id);
     assert.equal(done.status, "done", done.error);
     const rewrites = (done.result as { rewriteAll: { rewrites: { replacement: string; accepted: boolean }[] } }).rewriteAll.rewrites;
-    assert.deepEqual(rewrites.map(({ replacement, accepted }) => [replacement, accepted]), [
-      ["The room was filthy.", true],
-      ["The committee wrote the report.", true],
-    ]);
+    assert.deepEqual(rewrites.map(({ replacement, accepted }) => [replacement, accepted]), [[FIXED, true]]);
 
-    const applied = await app.request(`/api/sessions/${session.id}/documents/${documentId}/rewrite-all`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jobId: job.id, indexes: [1] }) });
+    const applied = await app.request(`/api/sessions/${session.id}/documents/${documentId}/rewrite-all`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jobId: job.id, indexes: [0] }) });
     assert.equal(applied.status, 200);
     const document = await engine.sessions.getDocument(session.id, documentId);
-    assert.equal(document.content, "The room was very dirty.\n\nThis is fine.\n\nThe committee wrote the report.");
+    assert.equal(document.content, FIXED);
 
     const again = await app.request(`/api/sessions/${session.id}/documents/${documentId}/rewrite-all`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jobId: job.id, indexes: [0] }) });
     assert.equal(again.status, 409);

@@ -15,18 +15,18 @@
     "test": "node --test --import tsx/esm test/**/*.test.ts"
   },
   "dependencies": {
-    "@hono/node-server": "2.1.1",
+    "@hono/node-server": "2.1.11",
     "@textoic/core": "workspace:*",
     "@textoic/enlint-lsp": "^0.2.1",
-    "vscode-jsonrpc": "9.0.2",
-    "vscode-languageserver": "10.1.1",
-    "hono": "4.13.7",
-    "ws": "8.21.3"
+    "vscode-jsonrpc": "9.0.3",
+    "vscode-languageserver": "10.1.2",
+    "hono": "4.13.23",
+    "ws": "8.23.1"
   },
   "devDependencies": {
-    "@types/node": "22.18.1",
-    "@types/ws": "8.18.1",
-    "tsx": "4.20.3",
+    "@types/node": "22.20.7",
+    "@types/ws": "8.18.2",
+    "tsx": "4.23.15",
     "typescript": "5.9.3"
   }
 }
