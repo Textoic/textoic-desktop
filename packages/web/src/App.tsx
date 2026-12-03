@@ -672,7 +672,7 @@ export const App = () => {
             </div>
           </>
         ) : (
-          <div className="empty" style={{ paddingTop: 120 }}>Create a session to get started.</div>
+          <div className="empty" style={{ paddingTop: 120 }}>Paste a draft or open a file to start. Textoic lints it as you type.</div>
         )}
       </main>
 

@@ -1,7 +1,7 @@
 {
   "name": "@textoic/core",
   "version": "0.1.0",
-  "description": "Textoic engine: sessions, audit log, providers, context engine, style lint, templates, research and fact-checking.",
+  "description": "Textoic engine: sessions, audit log, providers, context engine, style lint, tweet and article drafts, research and fact-checking.",
   "type": "module",
   "files": ["dist"],
   "exports": {

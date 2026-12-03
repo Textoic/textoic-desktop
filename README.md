@@ -1,6 +1,6 @@
 # Textoic Desktop
 
-Textoic Desktop is a writing and editing app built around a live style linter and heavy, auditable AI assistance. You paste or generate text, the editor shows style problems as you type, and every AI action is estimated before it runs and recorded after it runs with its prompt, parameters, usage, cost and diff.
+Textoic finds the words and sentence shapes that make writing padded, vague or machine-made, and suggests fixes. Textoic Desktop is its writing app for long work: you paste or open your text, the editor shows issues as you type with the same free, open-source rules as [textoic.com](https://textoic.com/rules), VS Code and the agent plugin, and AI help is optional. When you use it, it runs on the model you choose, a local model in Ollama or OpenRouter with your own key, and every AI action is estimated before it runs and recorded after it runs with its prompt, parameters, usage, cost and diff.
 
 It runs as a self-hosted app on your machine, and every piece of it is a TypeScript library that a hosted product can import.
 

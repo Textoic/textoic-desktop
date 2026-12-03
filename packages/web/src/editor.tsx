@@ -34,18 +34,18 @@ interface EditorProps {
 }
 
 const theme = EditorView.theme({
-  "&": { height: "100%", fontSize: "15px", backgroundColor: "var(--paper)" },
-  ".cm-scroller": { fontFamily: "'Iowan Old Style', 'Palatino Linotype', Georgia, serif", lineHeight: "1.7", padding: "0 0 40vh 0" },
-  ".cm-content": { padding: "24px 32px", maxWidth: "76ch", caretColor: "var(--ink)" },
+  "&": { height: "100%", fontSize: "16.5px", backgroundColor: "var(--paper)" },
+  ".cm-scroller": { fontFamily: "var(--font-serif)", lineHeight: "1.75", padding: "0 0 40vh 0" },
+  ".cm-content": { padding: "40px 48px", maxWidth: "76ch", caretColor: "var(--primary)" },
   ".cm-line": { padding: "0" },
   ".cm-gutters": { backgroundColor: "var(--paper)", border: "none", color: "var(--muted)" },
   ".cm-activeLine": { backgroundColor: "transparent" },
-  ".cm-lintRange-warning": { backgroundImage: "none", borderBottom: "2px solid var(--warn)" },
-  ".cm-lintRange-error": { backgroundImage: "none", borderBottom: "2px solid var(--bad)" },
-  ".cm-lintRange-info": { backgroundImage: "none", borderBottom: "2px dotted var(--ok)" },
-  ".cm-tooltip": { backgroundColor: "var(--panel)", color: "var(--ink)", border: "1px solid var(--line)", borderRadius: "6px", fontFamily: "system-ui, sans-serif", fontSize: "13px" },
+  ".cm-lintRange-warning": { backgroundImage: "none", textDecoration: "underline wavy var(--warn) 1.5px", textUnderlineOffset: "4px" },
+  ".cm-lintRange-error": { backgroundImage: "none", textDecoration: "underline wavy var(--bad) 1.5px", textUnderlineOffset: "4px" },
+  ".cm-lintRange-info": { backgroundImage: "none", textDecoration: "underline dotted var(--primary) 2px", textUnderlineOffset: "4px" },
+  ".cm-tooltip": { backgroundColor: "var(--raised)", color: "var(--ink)", border: "1px solid var(--line)", borderRadius: "10px", boxShadow: "var(--shadow)", fontFamily: "var(--font-sans)", fontSize: "13px" },
   ".cm-tooltip-lint": { maxWidth: "420px" },
-  ".cm-diagnosticAction": { backgroundColor: "var(--accent)", color: "var(--accent-ink)", border: "1px solid var(--line)", borderRadius: "4px", padding: "2px 8px", margin: "4px 6px 0 0", cursor: "pointer" },
+  ".cm-diagnosticAction": { backgroundColor: "var(--accent)", color: "var(--accent-ink)", border: "1px solid var(--line)", borderRadius: "6px", padding: "2px 10px", margin: "4px 6px 0 0", cursor: "pointer" },
   ".cm-diagnosticAction:hover": { backgroundColor: "var(--line)" },
 });
 

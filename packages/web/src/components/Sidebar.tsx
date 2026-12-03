@@ -18,7 +18,7 @@ export const Sidebar = ({ sessions, activeId, onSelect, onNew, onOpenFile, onSet
         <div className="small-text muted" style={{ marginTop: 4 }}>Sessions</div>
       </div>
       <div className="session-list">
-        {visible.length === 0 && <div className="empty small-text">No sessions yet. Start one to paste text or generate from a template.</div>}
+        {visible.length === 0 && <div className="empty small-text">No sessions yet. Start one with your own text, or draft a tweet or an article from your notes.</div>}
         {visible.map((session) => (
           <div key={session.id} className={`session-item${session.id === activeId ? " active" : ""}`} onClick={() => onSelect(session.id)}>
             <div className="title">{session.title}</div>
