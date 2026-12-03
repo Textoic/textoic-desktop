@@ -10,7 +10,7 @@ web (React + CodeMirror)  ──HTTP /api──▶  server (Hono)  ──▶  co
         └────────WebSocket /lsp─────────────┘                     ├── context engine (store, BM25, digests, explorer, assembler)
                                      enlint-lsp (shared server)     ├── lint (artisan → enlint, via enlint-lsp)
                                                                             ├── actions (runner, jobs, traces)
-                                                                            ├── templates (tweet, article, novel)
+                                                                            ├── templates (tweet, article)
                                                                             ├── research (budget-researcher adapter)
                                                                             └── fact-check
 ```
@@ -18,6 +18,12 @@ web (React + CodeMirror)  ──HTTP /api──▶  server (Hono)  ──▶  co
 `core` has no HTTP and no UI. `server` is a thin translation of core into routes and sockets. `web` only talks to `server`. A hosted product imports `core` and `server` and supplies its own `Storage` and `ProviderFactory`.
 
 ## Decisions
+
+### 2026-12-03 — the novel planner is out of the app
+
+The owner refocused Textoic on the linter and on rewrites that any model can do. The novel template, the `novel.blueprint` and `novel.testChapter` actions, the Novel panel and the `/sessions/:id/novel` routes are gone, and so is the `@humanizer/flow` link to `../humanizer-lab`. That planner was built for a writer model fine-tuned on the owner's novels, which users cannot run without a GPU or a paid host. `ValidationError` now lives in `actions/context.ts`.
+
+Sessions saved before this change may still carry `template: "novel"` and a `novel` field. Storage keeps them as they are; the UI shows them as plain text sessions and ignores the field. The entries below about blueprints and passage plans are history.
 
 ### 2026-11-14 — the editor draws its own issue box and scrollbar marks
 

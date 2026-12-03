@@ -2,7 +2,7 @@ import type { Session } from "@textoic/core/types";
 import { useState } from "react";
 import { timeAgo } from "../api";
 
-const TEMPLATE_LABEL: Record<Session["template"], string> = { blank: "text", tweet: "tweet", article: "article", novel: "novel" };
+const TEMPLATE_LABEL: Record<Session["template"], string> = { blank: "text", tweet: "tweet", article: "article" };
 
 export const Sidebar = ({ sessions, activeId, onSelect, onNew, onOpenFile, onSettings, lspState, provider }: { sessions: Session[]; activeId: string | null; onSelect: (id: string) => void; onNew: () => void; onOpenFile: () => void; onSettings: () => void; lspState: string; provider: string }) => {
   const [showArchived, setShowArchived] = useState(false);
@@ -23,7 +23,7 @@ export const Sidebar = ({ sessions, activeId, onSelect, onNew, onOpenFile, onSet
           <div key={session.id} className={`session-item${session.id === activeId ? " active" : ""}`} onClick={() => onSelect(session.id)}>
             <div className="title">{session.title}</div>
             <div className="small-text muted">
-              {TEMPLATE_LABEL[session.template]} · {session.documentIds.length} doc{session.documentIds.length === 1 ? "" : "s"} · {session.contextItemIds.length} ctx · {timeAgo(session.updatedAt)}
+              {TEMPLATE_LABEL[session.template] ?? "text"} · {session.documentIds.length} doc{session.documentIds.length === 1 ? "" : "s"} · {session.contextItemIds.length} ctx · {timeAgo(session.updatedAt)}
               {session.archived ? " · archived" : ""}
             </div>
           </div>

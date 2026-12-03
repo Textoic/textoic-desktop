@@ -8,7 +8,6 @@ import {
   ruleDefaults,
   ruleIds,
   type Actor,
-  type NovelState,
   type ProviderKind,
   type Rewrite,
   type Textoic,
@@ -98,7 +97,7 @@ export const createApp = ({ engine, webDir }: AppOptions) => {
     const template = input.template;
     const session = await engine.sessions.create({
       title: typeof input.title === "string" ? input.title : undefined,
-      template: template === "tweet" || template === "article" || template === "novel" ? template : "blank",
+      template: template === "tweet" || template === "article" ? template : "blank",
       templateSettings: typeof input.templateSettings === "object" && input.templateSettings !== null ? (input.templateSettings as never) : undefined,
       initialContent: typeof input.initialContent === "string" ? input.initialContent : undefined,
     });
@@ -367,24 +366,6 @@ export const createApp = ({ engine, webDir }: AppOptions) => {
     return c.json({ run });
   });
 
-  api.get("/sessions/:id/novel", async (c) => c.json({ novel: (await engine.sessions.get(c.req.param("id"))).novel ?? null }));
-
-  api.put("/sessions/:id/novel", async (c) => {
-    const input = await body(c);
-    const session = await engine.sessions.get(c.req.param("id"));
-    if (!session.novel) {
-      throw new TextoicError("This session is not a novel session.", 400);
-    }
-
-    const novel: NovelState = {
-      ...session.novel,
-      settings: typeof input.settings === "object" && input.settings !== null ? { ...session.novel.settings, ...(input.settings as object) } : session.novel.settings,
-      blueprint: typeof input.blueprint === "object" && input.blueprint !== null ? (input.blueprint as NovelState["blueprint"]) : session.novel.blueprint,
-      approved: typeof input.approved === "boolean" ? input.approved : session.novel.approved,
-    };
-    const updated = await engine.sessions.setNovel(session.id, novel, { actor: HUMAN });
-    return c.json({ novel: updated.novel });
-  });
 
   api.post("/sessions/:id/actions/:name/estimate", async (c) => {
     const input = await body(c);

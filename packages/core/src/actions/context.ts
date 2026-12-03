@@ -1,4 +1,3 @@
-import { ValidationError } from "@humanizer/flow/novel";
 import type {
   ChatRequest,
   ChatResult,
@@ -137,4 +136,9 @@ export class TraceContext implements ActionContext {
   }
 }
 
-export { ValidationError };
+export class ValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ValidationError";
+  }
+}

@@ -80,7 +80,7 @@ export class ActionRunner {
       const outcome = await definition.run(ctx, this.deps, sessionId, params);
       const documentIds = await this.applyDocuments(outcome, sessionId, actor, ctx);
       let auditEntryId: string | undefined;
-      if (documentIds.length === 0 && !outcome.action?.startsWith("novel.")) {
+      if (documentIds.length === 0) {
         const entry = await this.deps.audit.record({ sessionId, actor, action: outcome.action ?? definition.name, summary: outcome.summary, target: outcome.target, ai: ctx.trace });
         auditEntryId = entry.id;
       }

@@ -142,10 +142,6 @@ label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px
 .template.active { border-color: var(--primary); background: #eaf1f9; }
 .template .name { font-weight: 600; }
 
-.blueprint h4 { margin: 14px 0 6px; font-size: 14px; }
-.blueprint .item { border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin-bottom: 8px; background: var(--paper); }
-.blueprint textarea { min-height: 54px; }
-.blueprint .list-edit input { margin-bottom: 4px; }
 
 .error { color: var(--bad); }
 .empty { color: var(--muted); padding: 20px 0; text-align: center; }

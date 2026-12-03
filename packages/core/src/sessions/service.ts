@@ -8,14 +8,12 @@ import type {
   Document,
   DocumentKind,
   LinkedFile,
-  NovelState,
   Session,
   TemplateKind,
   TemplateSettings,
 } from "../types.js";
 import { basename } from "node:path";
 import { countWords, id, now, sha256, TextoicError, titleFromText } from "../util.js";
-import { renderBlueprint } from "@humanizer/flow/novel";
 
 export interface CreateSessionOptions {
   title?: string;
@@ -84,15 +82,6 @@ export class SessionService {
       activeDocumentId: null,
       contextItemIds: [],
     };
-    if (template === "novel" && isNovelSettings(options.templateSettings)) {
-      session.novel = {
-        settings: options.templateSettings,
-        blueprint: {},
-        approved: false,
-        updatedAt: stamp,
-      };
-    }
-
     await this.storage.sessions.put(session);
     await this.audit.record({
       sessionId: session.id,
@@ -101,18 +90,16 @@ export class SessionService {
       summary: `Created session "${session.title}" (${template})`,
       target: { type: "session", id: session.id, title: session.title },
     });
-    if (template !== "novel") {
-      await this.createDocument(
-        session.id,
-        {
-          title: session.title,
-          content: options.initialContent ?? "",
-          kind: options.initialFile ? kindOfFile(options.initialFile.path) : "markdown",
-          file: options.initialFile,
-        },
-        { actor: HUMAN, action: "document.create" },
-      );
-    }
+    await this.createDocument(
+      session.id,
+      {
+        title: session.title,
+        content: options.initialContent ?? "",
+        kind: options.initialFile ? kindOfFile(options.initialFile.path) : "markdown",
+        file: options.initialFile,
+      },
+      { actor: HUMAN, action: "document.create" },
+    );
 
     return this.get(session.id);
   }
@@ -398,49 +385,7 @@ export class SessionService {
     const document = await this.getDocument(sessionId, documentId);
     return format === "text" ? plainText(document.content) : document.content;
   }
-
-  async saveNovelProgress(sessionId: string, novel: NovelState): Promise<Session> {
-    const session = await this.get(sessionId);
-    const updated: Session = { ...session, novel: { ...novel, updatedAt: now() }, updatedAt: now() };
-    await this.storage.sessions.put(updated);
-    return updated;
-  }
-
-  async setNovel(sessionId: string, novel: NovelState, meta: ChangeMeta, previous?: NovelState): Promise<Session> {
-    const session = await this.get(sessionId);
-    const baseline = previous ?? session.novel;
-    const before = baseline ? renderBlueprint(baseline.blueprint, baseline.settings) : "";
-    const after = renderBlueprint(novel.blueprint, novel.settings);
-    const blueprintReview = meta.actor.kind === "human" && before !== after ? undefined : novel.blueprintReview;
-    const updated: Session = { ...session, novel: { ...novel, blueprintReview, updatedAt: now() }, updatedAt: now() };
-    await this.storage.sessions.put(updated);
-    if (before !== after) {
-      await this.audit.recordTextChange({
-        sessionId,
-        actor: meta.actor,
-        action: meta.action ?? "blueprint.edit",
-        summary: meta.summary ?? (meta.actor.kind === "human" ? "Edited the novel blueprint" : "AI generated blueprint sections"),
-        target: { type: "blueprint", id: sessionId, title: "Novel blueprint" },
-        ai: meta.ai,
-        before,
-        after,
-      });
-    } else if (baseline?.approved !== novel.approved) {
-      await this.audit.record({
-        sessionId,
-        actor: meta.actor,
-        action: novel.approved ? "blueprint.approve" : "blueprint.unapprove",
-        summary: novel.approved ? "Approved the novel blueprint" : "Reopened the novel blueprint",
-        target: { type: "blueprint", id: sessionId, title: "Novel blueprint" },
-      });
-    }
-
-    return updated;
-  }
 }
-
-const isNovelSettings = (value: TemplateSettings | undefined): value is NovelState["settings"] =>
-  value !== undefined && "wordCount" in value && "genre" in value;
 
 const defaultTitle = (template: TemplateKind, settings?: TemplateSettings) => {
   const prompt = settings && "prompt" in settings ? settings.prompt.trim() : "";
@@ -449,7 +394,6 @@ const defaultTitle = (template: TemplateKind, settings?: TemplateSettings) => {
     blank: "Untitled",
     tweet: "Tweet",
     article: "Article",
-    novel: "Novel",
   };
   return head ? `${labels[template]}: ${head}` : `${labels[template]} ${new Date().toLocaleDateString()}`;
 };

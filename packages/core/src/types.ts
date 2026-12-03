@@ -1,10 +1,5 @@
 import type { TextoicConfig } from "@textoic/enlint-lsp/config";
 import type { IgnoredInstance, IgnoredInstances } from "@textoic/enlint-lsp/issues";
-import type { BlueprintReviewReport, NovelConventions, NovelSettings, CoreStoryElements, ProtagonistProfile, SecondaryCharacter, WorldSettings, PlotPoint, NovelFramework, NovelPartPlan, ChapterPlan, PartOutline, SceneOutline, ChapterOutline, NovelBlueprint, BlueprintStep } from "@humanizer/flow/novel";
-
-export type { BlueprintReviewReport, BlueprintReviewRound, BlueprintFinding } from "@humanizer/flow/novel";
-export type { NovelConventions, NovelSettings, CoreStoryElements, ProtagonistProfile, SecondaryCharacter, WorldSettings, PlotPoint, NovelFramework, NovelPartPlan, ChapterPlan, PartOutline, SceneOutline, ChapterOutline, NovelBlueprint, BlueprintStep };
-
 export type { IgnoredInstance, IgnoredInstances, TextoicConfig };
 
 export type ProviderKind = "ollama" | "openrouter";
@@ -33,7 +28,7 @@ export interface Settings {
   research: { budgetUsd: number; effort: ResearchEffort };
 }
 
-export type TemplateKind = "blank" | "tweet" | "article" | "novel";
+export type TemplateKind = "blank" | "tweet" | "article";
 
 export interface TweetSettings {
   prompt: string;
@@ -45,7 +40,7 @@ export interface ArticleSettings {
   maxWords: number;
 }
 
-export type TemplateSettings = TweetSettings | ArticleSettings | NovelSettings;
+export type TemplateSettings = TweetSettings | ArticleSettings;
 
 export interface Session {
   id: string;
@@ -58,7 +53,6 @@ export interface Session {
   documentIds: string[];
   activeDocumentId: string | null;
   contextItemIds: string[];
-  novel?: NovelState;
 }
 
 export type DocumentKind = "markdown" | "text";
@@ -226,7 +220,6 @@ export type Actor =
 
 export type AuditTargetType =
   | "document"
-  | "blueprint"
   | "context"
   | "session"
   | "factcheck"
@@ -353,27 +346,4 @@ export interface ResearchRecord {
   limitations: string[];
   model: string;
   provider: ProviderKind;
-}
-
-export const BLUEPRINT_STEPS: BlueprintStep[] = [
-  "coreElements",
-  "protagonist",
-  "characters",
-  "world",
-  "framework",
-  "parts",
-  "partOutlines",
-];
-
-export interface NovelState {
-  settings: NovelSettings;
-  blueprint: NovelBlueprint;
-  approved: boolean;
-  blueprintReview?: BlueprintReviewReport;
-  updatedAt: string;
-  testChapter?: {
-    documentId: string;
-    outline: ChapterOutline;
-    at: string;
-  };
 }

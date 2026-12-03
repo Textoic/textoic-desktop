@@ -9,7 +9,6 @@ import type {
   Job,
   LintIssue,
   ModelInfo,
-  NovelState,
   ProviderKind,
   ResearchRecord,
   Session,
@@ -102,8 +101,6 @@ export const api = {
   auditEntry: (sessionId: string, entryId: string) => request<{ entry: AuditEntry; before: string | null; after: string | null }>(`/sessions/${sessionId}/audit/${entryId}`),
   research: (sessionId: string) => request<{ records: ResearchRecord[]; hasResearch: boolean }>(`/sessions/${sessionId}/research`),
   factChecks: (sessionId: string) => request<{ runs: FactCheckRun[] }>(`/sessions/${sessionId}/factchecks`),
-  novel: (sessionId: string) => request<{ novel: NovelState | null }>(`/sessions/${sessionId}/novel`),
-  saveNovel: (sessionId: string, patch: { blueprint?: NovelState["blueprint"]; approved?: boolean; settings?: Partial<NovelState["settings"]> }) => request<{ novel: NovelState }>(`/sessions/${sessionId}/novel`, json(patch, "PUT")),
   estimate: (sessionId: string, action: string, params: Record<string, unknown>, choice: { provider?: ProviderKind; model?: string } = {}) =>
     request<{ estimate: CostEstimate }>(`/sessions/${sessionId}/actions/${action}/estimate`, json({ params, ...choice })),
   run: (sessionId: string, action: string, params: Record<string, unknown>, choice: { provider?: ProviderKind; model?: string } = {}) =>

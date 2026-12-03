@@ -13,16 +13,11 @@ import type { ResearchService } from "../research/service.js";
 import type { SessionService } from "../sessions/service.js";
 import type { Storage } from "../storage/storage.js";
 import { ARTICLE_MAX_WORDS, ARTICLE_MIN_WORDS, generateArticle, plannedArticleCalls } from "../templates/article.js";
-import { generateBlueprintSteps, plannedBlueprintCalls, remainingSteps } from "@humanizer/flow/novel";
-import { generateChapter, plannedChapterCalls } from "@humanizer/flow/novel";
 import { generateTweet, plannedTweetCalls, PROMPT_MAX_CHARS } from "../templates/tweet.js";
 import {
-  BLUEPRINT_STEPS,
   type AuditEntry,
-  type BlueprintStep,
   type CostEstimate,
   type DocumentKind,
-  type NovelState,
   type ResearchEffort,
   type Settings,
 } from "../types.js";
@@ -165,80 +160,6 @@ export const articleAction: ActionDefinition = {
       result: { title: article.title, words: article.words },
       documents: [{ documentId, title: article.title, content: article.markdown, kind: "markdown", action: "generate.article", summary: `AI drafted "${article.title}" (${article.words} words)` }],
     };
-  },
-};
-
-const novelOf = async (deps: ActionDeps, sessionId: string): Promise<NovelState> => {
-  const session = await deps.sessions.get(sessionId);
-  if (!session.novel) {
-    throw new TextoicError("This session is not a novel session.", 400);
-  }
-
-  return session.novel;
-};
-
-const stepsOf = (params: Params, novel: NovelState): BlueprintStep[] => {
-  const requested = Array.isArray(params.steps)
-    ? (params.steps as unknown[]).filter((step): step is BlueprintStep => BLUEPRINT_STEPS.includes(step as BlueprintStep))
-    : [];
-  const steps = requested.length > 0 ? requested : remainingSteps(novel.blueprint);
-  if (steps.length === 0) {
-    throw new TextoicError("The blueprint is complete. Pick a section to regenerate, or generate the test chapter.", 400);
-  }
-
-  return BLUEPRINT_STEPS.filter((step) => steps.includes(step));
-};
-
-export const blueprintAction: ActionDefinition = {
-  name: "novel.blueprint",
-  describe: "Generate the missing (or chosen) sections of the novel blueprint.",
-  async estimate(deps, provider, sessionId, params) {
-    const novel = await novelOf(deps, sessionId);
-    const steps = stepsOf(params, novel);
-    return estimateFor(provider, plannedBlueprintCalls(novel.settings, novel.blueprint, steps), `Steps: ${steps.join(", ")}. Chapter outlines depend on how many parts the model plans. Includes up to three review calls; a clean review ends the loop early.`);
-  },
-  async run(ctx, deps, sessionId, params) {
-    const novel = await novelOf(deps, sessionId);
-    const steps = stepsOf(params, novel);
-    let blueprintReview: NovelState["blueprintReview"];
-    const blueprint = await generateBlueprintSteps(ctx, novel.settings, novel.blueprint, steps, async (progress) => {
-      await deps.sessions.saveNovelProgress(sessionId, { ...novel, blueprint: progress, blueprintReview, approved: false });
-    }, async (report) => { blueprintReview = report; });
-    await deps.sessions.setNovel(
-      sessionId,
-      { ...novel, blueprint, blueprintReview, approved: false },
-      { actor: { kind: "ai", provider: ctx.provider.kind, model: ctx.provider.model }, action: "novel.blueprint", summary: `AI generated blueprint sections: ${steps.join(", ")}`, ai: ctx.trace },
-      novel,
-    );
-    return { summary: `Generated blueprint sections: ${steps.join(", ")}; review ${blueprintReview?.status}`, action: "novel.blueprint", target: { type: "blueprint", id: sessionId, title: "Novel blueprint" }, result: { steps, blueprintReview } };
-  },
-};
-
-export const testChapterAction: ActionDefinition = {
-  name: "novel.testChapter",
-  describe: "Write chapter one from the approved blueprint to preview the novel's voice.",
-  async estimate(deps, provider, sessionId) {
-    const novel = await novelOf(deps, sessionId);
-    if (remainingSteps(novel.blueprint).length > 0) {
-      throw new TextoicError("Finish the blueprint before generating a test chapter.", 400);
-    }
-
-    return estimateFor(provider, plannedChapterCalls(novel.settings, novel.blueprint), "Scene count depends on the chapter outline the model produces.");
-  },
-  async run(ctx, deps, sessionId) {
-    const novel = await novelOf(deps, sessionId);
-    if (remainingSteps(novel.blueprint).length > 0) {
-      throw new TextoicError("Finish the blueprint before generating a test chapter.", 400);
-    }
-
-    const chapter = await generateChapter(ctx, novel.settings, novel.blueprint);
-    const document = await deps.sessions.createDocument(
-      sessionId,
-      { title: `Chapter 1: ${chapter.title}`, content: chapter.markdown, kind: "markdown" },
-      { actor: { kind: "ai", provider: ctx.provider.kind, model: ctx.provider.model }, action: "novel.testChapter", summary: `AI wrote the test chapter "${chapter.title}" (${chapter.scenes.length} scenes)`, ai: ctx.trace },
-    );
-    await deps.sessions.saveNovelProgress(sessionId, { ...novel, testChapter: { documentId: document.id, outline: chapter.outline, at: new Date().toISOString() } });
-    return { summary: `Wrote test chapter "${chapter.title}"`, action: "novel.testChapter", target: { type: "document", id: document.id, title: document.title }, result: { documentId: document.id, scenes: chapter.scenes.length } };
   },
 };
 
@@ -415,8 +336,6 @@ export const rewriteIssuesAction: ActionDefinition = {
 export const builtinActions: ActionDefinition[] = [
   tweetAction,
   articleAction,
-  blueprintAction,
-  testChapterAction,
   researchAction,
   factCheckAction,
   digestAction,

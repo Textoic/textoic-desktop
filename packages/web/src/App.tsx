@@ -1,4 +1,4 @@
-import type { BlueprintStep, CostEstimate, Document, FactCheckRun, FactFinding, Job, NovelState, Rewrite, Session, TemplateKind, TemplateSettings } from "@textoic/core/types";
+import type { CostEstimate, Document, FactCheckRun, FactFinding, Job, Rewrite, Session, TemplateKind, TemplateSettings } from "@textoic/core/types";
 import { EditorView } from "@codemirror/view";
 import { withIgnoredCase, withSeverity, type TextoicConfig } from "@textoic/enlint-lsp/config";
 import { casesOf } from "@textoic/enlint/catalog";
@@ -10,14 +10,13 @@ import { OpenFileDialog } from "./components/OpenFileDialog";
 import type { ApplyAllMode, Scope } from "@textoic/enlint-lsp/fixes";
 import { ApplyAllDialog, ConfirmDialog, CostDialog, NewSessionDialog, RewriteAllDialog, RewriteDialog, SettingsDialog, type ApplyAllRequest } from "./components/Dialogs";
 import { JobsBar } from "./components/JobsBar";
-import { NovelPanel } from "./components/NovelPanel";
 import { AuditPanel, ContextPanel, FactCheckHistory, IssuesPanel, ResearchPanel } from "./components/Panels";
 import { Sidebar } from "./components/Sidebar";
 import type { ChangeSet } from "@codemirror/state";
 import { Editor, locate, mapThrough, toEditorDiagnostics, type LocatedDiagnostic, type VisibleRange } from "./editor";
 import { LspClient, type LintStats, type LspDiagnostic } from "./lsp-client";
 
-type Tab = "issues" | "context" | "research" | "audit" | "novel" | "session";
+type Tab = "issues" | "context" | "research" | "audit" | "session";
 
 type PendingApplyAll = ApplyAllRequest & { scope: Scope };
 
@@ -105,7 +104,6 @@ export const App = () => {
     setActiveDocumentId(wanted);
     setMountCount((count) => count + 1);
     setFindings([]);
-    setTab((current) => (result.session.template === "novel" && current === "issues" && result.documents.length === 0 ? "novel" : current));
   }, []);
 
   const refreshDocuments = useCallback(async (sessionId: string) => {
@@ -395,8 +393,6 @@ export const App = () => {
       } else {
         setActiveDocumentId(changed[changed.length - 1]);
       }
-    } else if (job.action === "novel.testChapter" && typeof result.documentId === "string") {
-      setActiveDocumentId(result.documentId);
     }
 
     void refreshed;
@@ -444,9 +440,6 @@ export const App = () => {
         { prompt: settingsOf.prompt, minWords: settingsOf.minWords, maxWords: settingsOf.maxWords, documentId: created.documents[0]?.id },
         input.template === "tweet" ? "Generate tweet" : "Generate article",
       );
-    } else if (input.template === "novel") {
-      setTab("novel");
-      void startAction("novel.blueprint", {}, "Generate novel blueprint");
     }
   };
 
@@ -605,7 +598,6 @@ export const App = () => {
 
   const startRewriteAll = () => askApplyAll({}, "this document");
 
-  const novelState = session?.novel ?? null;
   const activeJobs = Object.values(jobs).filter((job) => job.sessionId === session?.id);
   const lastCost = activeJobs.filter((job) => job.status === "done").sort((one, other) => (other.finishedAt ?? "").localeCompare(one.finishedAt ?? ""))[0];
   const hasSelection = selection[0] !== selection[1];
@@ -666,7 +658,7 @@ export const App = () => {
                 <Editor key={editorKey} docKey={editorKey} initialText={activeDocument.content} onChange={onEditorChange} onSelection={(from, to) => setSelection([from, to])} diagnostics={editorDiagnostics} onVisible={setVisible} onReady={(view) => { viewRef.current = view; setLocated(locate(view, (uri && lspDiagnostics[uri]) || [])); }} />
               ) : (
                 <div className="empty" style={{ paddingTop: 80 }}>
-                  {session.template === "novel" ? "Build and approve the blueprint in the Novel panel, then generate a test chapter." : "No document. Add one with +."}
+                  No document. Add one with +.
                 </div>
               )}
             </div>
@@ -686,7 +678,7 @@ export const App = () => {
 
       <aside id="side-panel" className="panel" hidden={!panelOpen}>
         <div className="tabs">
-          {(["issues", "context", "research", "audit", ...(novelState ? ["novel"] : []), "session"] as Tab[]).map((one) => (
+          {(["issues", "context", "research", "audit", "session"] as Tab[]).map((one) => (
             <span key={one} className={`tab${tab === one ? " active" : ""}`} onClick={() => setTab(one)}>{one === "issues" ? `Issues${editorDiagnostics.length ? ` (${editorDiagnostics.length})` : ""}` : one[0].toUpperCase() + one.slice(1)}</span>
           ))}
         </div>
@@ -728,9 +720,6 @@ export const App = () => {
             <ResearchPanel session={session} document={activeDocument} defaults={settings.research} onRun={(params) => void startAction("research.run", params, "Deep research")} />
           )}
           {session && tab === "audit" && <AuditPanel session={session} version={auditVersion} />}
-          {session && tab === "novel" && novelState && (
-            <NovelPanel sessionId={session.id} novel={novelState} onGenerate={(steps?: BlueprintStep[]) => void startAction("novel.blueprint", steps ? { steps } : {}, "Generate blueprint sections")} onTestChapter={() => void startAction("novel.testChapter", {}, "Generate test chapter")} onSaved={(novel: NovelState) => { setSession((current) => (current ? { ...current, novel } : current)); setAuditVersion((version) => version + 1); }} />
-          )}
           {session && tab === "session" && (
             <div>
               <div className="panel-section">

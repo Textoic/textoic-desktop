@@ -19,7 +19,6 @@ const TEMPLATES: { kind: TemplateKind; name: string; blurb: string }[] = [
   { kind: "blank", name: "Blank", blurb: "Paste or write your own text and edit it with the style linter." },
   { kind: "tweet", name: "Tweet", blurb: "One idea, at most 280 characters." },
   { kind: "article", name: "Article", blurb: "Planned and drafted, 500 to 1,000 words." },
-  { kind: "novel", name: "Novel", blurb: "A structured blueprint you approve before a test chapter." },
 ];
 
 export const NewSessionDialog = ({ promptMax, onClose, onCreate }: { promptMax: number; onClose: () => void; onCreate: (input: { title?: string; template: TemplateKind; templateSettings?: TemplateSettings; initialContent?: string }) => Promise<void> }) => {
@@ -28,10 +27,6 @@ export const NewSessionDialog = ({ promptMax, onClose, onCreate }: { promptMax: 
   const [prompt, setPrompt] = useState("");
   const [minWords, setMinWords] = useState(500);
   const [maxWords, setMaxWords] = useState(800);
-  const [wordCount, setWordCount] = useState(60000);
-  const [genre, setGenre] = useState("thriller");
-  const [nsfw, setNsfw] = useState(false);
-  const [stylePrompt, setStylePrompt] = useState("");
   const [initial, setInitial] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +36,7 @@ export const NewSessionDialog = ({ promptMax, onClose, onCreate }: { promptMax: 
     setError(null);
     try {
       const templateSettings: TemplateSettings | undefined =
-        template === "tweet" ? { prompt } : template === "article" ? { prompt, minWords, maxWords } : template === "novel" ? { prompt, wordCount, genre, nsfw, stylePrompt: stylePrompt || undefined } : undefined;
+        template === "tweet" ? { prompt } : template === "article" ? { prompt, minWords, maxWords } : undefined;
       await onCreate({ title: title || undefined, template, templateSettings, initialContent: template === "blank" ? initial : undefined });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
@@ -67,7 +62,7 @@ export const NewSessionDialog = ({ promptMax, onClose, onCreate }: { promptMax: 
       {needsPrompt && (
         <div className="field">
           <label>Prompt ({prompt.length}/{promptMax})</label>
-          <textarea value={prompt} maxLength={promptMax} onChange={(event) => setPrompt(event.target.value)} placeholder={template === "novel" ? "The story concept: premise, characters you already have in mind, the ending you want…" : "What should it say?"} />
+          <textarea value={prompt} maxLength={promptMax} onChange={(event) => setPrompt(event.target.value)} placeholder="What should it say? Give your own points, examples and opinions; the draft keeps them." />
         </div>
       )}
       {template === "blank" && (
@@ -87,29 +82,6 @@ export const NewSessionDialog = ({ promptMax, onClose, onCreate }: { promptMax: 
             <input type="number" min={500} max={1000} value={maxWords} onChange={(event) => setMaxWords(Number(event.target.value))} />
           </div>
         </div>
-      )}
-      {template === "novel" && (
-        <>
-          <div className="row">
-            <div className="field grow">
-              <label>Target word count</label>
-              <input type="number" min={5000} step={1000} value={wordCount} onChange={(event) => setWordCount(Number(event.target.value))} />
-            </div>
-            <div className="field grow">
-              <label>Genre</label>
-              <input type="text" value={genre} onChange={(event) => setGenre(event.target.value)} />
-            </div>
-          </div>
-          <div className="field">
-            <label>Narrative voice and style notes (optional)</label>
-            <textarea value={stylePrompt} onChange={(event) => setStylePrompt(event.target.value)} placeholder="First person, present tense, dry humour…" />
-          </div>
-          <div className="field">
-            <label>
-              <input type="checkbox" checked={nsfw} onChange={(event) => setNsfw(event.target.checked)} /> Allow explicit scenes
-            </label>
-          </div>
-        </>
       )}
       {error && <div className="error">{error}</div>}
       <div className="actions">
