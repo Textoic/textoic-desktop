@@ -36,7 +36,7 @@ The style rules panel opens on two pickers. **Preset** chooses between Human wri
 
 ### 2026-12-03 — the novel planner is out of the app
 
-The owner refocused Textoic on the linter and on rewrites that any model can do. The novel template, the `novel.blueprint` and `novel.testChapter` actions, the Novel panel and the `/sessions/:id/novel` routes are gone, and so is the `@humanizer/flow` link to `../humanizer-lab`. That planner was built for a writer model fine-tuned on the owner's novels, which users cannot run without a GPU or a paid host. `ValidationError` now lives in `actions/context.ts`.
+The owner refocused Textoic on the linter and on rewrites that any model can do. The novel template, the `novel.blueprint` and `novel.testChapter` actions, the Novel panel and the `/sessions/:id/novel` routes are gone, and so is the link to the private package that held the planner. That planner was built for a writer model fine-tuned on the owner's novels, which users cannot run without a GPU or a paid host. `ValidationError` now lives in `actions/context.ts`.
 
 Sessions saved before this change may still carry `template: "novel"` and a `novel` field. Storage keeps them as they are; the UI shows them as plain text sessions and ignores the field. The entries below about blueprints and passage plans are history.
 
@@ -83,11 +83,6 @@ reports. The cost estimate includes up to three review calls; the action
 trace records the calls actually made. A clean model report still requires
 the writer's approval.
 
-The same loop powers the lab's novel extraction audits. That adapter uses
-original source paragraphs and adds reference, length and copying checks.
-Prompt generation checks consistency and the supplied requirements; it has
-no existing novel against which to establish source fidelity.
-
 ### 2026-09-30 — "Apply all" fixes in the editor, rewrites through the costed job
 
 The exact fixes come from the language server (`enlint/fixAll` over the `/lsp` socket), which already holds the text the editor shows, and go into CodeMirror as one transaction. They save like typing and appear in the audit log as a human edit, because nothing about them is AI. The AI half reuses `lint.rewriteAll` with a `scope` param (`{ rule?, case? }`), so it gets the cost estimate, the job bar's progress ("rewriting part 2 of 5") and the audit trace for free. That action now plans parts of about 500 words with `chunksWithProblems` from enlint-lsp instead of one call per paragraph.
@@ -101,16 +96,6 @@ The Issues tab lists style issues from the raw LSP diagnostics (rule, case and f
 ### 2026-09-29 — "Rewrite all issues" is one audited action with one call per paragraph
 
 `lint.rewriteAll` lints the document once, takes the paragraphs with issues from enlint-lsp's `passagesWithProblems`, and runs the same audited rewrite as `lint.rewrite` on each, one after another, so the cost dialog lists one planned call per paragraph and the audit entry holds every call. The job result keeps every rewrite with its verdict; the dialog ticks the ones that passed, and `POST /documents/:id/rewrite-all` applies the ticked indexes with `withRewrites` in one document update, refusing with 409 if the document changed since the job ran. A server test drives the whole path with a fake provider.
-
-### 2026-11-20 — novel conventions and the passage plan contract
-
-The humanized-style work (`humanizer-lab`) found that prompted models develop each point and scene in ways LLM judges catch, and that a model trained on the owner's novels writes in his style when it is given a plan of what happens. So a novel will be written in two steps below the scene: a planner splits each scene outline into passage plans of about 150 words, and a passage writer turns each plan into text.
-
-The novel planner's `passage-plan.ts` (now in humanizer-lab, see the 2026-11-22 entry) holds that contract: `PassagePlanSchema` (present, place, beats, established, new: events and reported dialogue only, no description, no quotation, letters reported point by point, a first-person narrator called "the narrator"), `scenePassagesPrompt` (top-down planning from a scene outline) and `writerInput`, the exact text the writer receives. humanizer-lab builds the same plans bottom-up from the owner's novels to train the writer, and the same input in Python (`trainer/make_plan_pairs.py`). `test/fixtures/writer-input.json` is made by that Python code and `test/passage-plan.test.ts` checks the TypeScript against it, so the two cannot drift silently: change both and regenerate the fixture.
-
-`NovelSettings.conventions` (point of view, tense, naming, dialogue, register) feeds every blueprint prompt and the writer input. When `naming` is set, the protagonist and character steps ask for the handle the story uses ("the woman", "my friend from school") in place of a real-world name; both of the owner's novels name no character, and models given no rule invent names.
-
-Not wired yet: no action calls `scenePassagesPrompt`, and chapters are still written one scene per call. The writer is a local model with no provider in the app yet; wiring waits for it to pass the lab's tests.
 
 ### 2026-09-27 — linting moved to enlint-lsp; the app keeps the audited rewrite
 
@@ -153,7 +138,7 @@ The explorer (`context/explorer.ts`) is the harness-like part: a bounded loop (1
 
 ### 2026-09-08 — incremental linting reparses blocks, relints everything
 
-Parsing with `nlp` is the expensive part; `english-lint` over parsed sentences is cheap. `DocumentLinter` splits the text into Markdown-aware blocks (a port of enlint-lab's `blocks`/`mask`, which keep offsets exact), caches the parse per block text, and shifts cached parses to their new offsets. Rules then run over all sentences because `no-negated-contrasts` reads the following sentence and `lint`'s overlap resolution is global. The LSP reports `parsedBlocks`/`reusedBlocks` so the UI can show that only the edited paragraph was re-parsed.
+Parsing with `nlp` is the expensive part; `english-lint` over parsed sentences is cheap. `DocumentLinter` splits the text into Markdown-aware blocks (ported code that keeps offsets exact), caches the parse per block text, and shifts cached parses to their new offsets. Rules then run over all sentences because `no-negated-contrasts` reads the following sentence and `lint`'s overlap resolution is global. The LSP reports `parsedBlocks`/`reusedBlocks` so the UI can show that only the edited paragraph was re-parsed.
 
 The 4-second idle re-lint lives in the language server, not the client, so any LSP client gets the same behaviour; `textoic/relint` bypasses it.
 
@@ -187,10 +172,6 @@ The editor saves 1.5 seconds after typing stops. Recording each save would flood
 - An embeddings index next to BM25.
 - Streaming model output into the editor.
 - Full-novel generation after the test chapter (novelbot's chapter loop, plot-problem pass and final edit).
-
-### 2026-11-22 — the novel planner moved to humanizer-lab
-
-The whole of `templates/novel` (blueprint steps, chapter and scene outlines, the blueprint review loop, passage plans and `writerInput`) moved to `humanizer-lab/packages/flow/src/novel`, so the lab tests the planner the app ships and the app gets the lab's improvements without a copy. Core imports it as `@humanizer/flow/novel` (a `link:` dependency to the built `dist/novel`), and `types.ts` re-exports the novel types from there as types only, so the browser bundle still has no runtime import. `ValidationError` is defined in the planner and re-exported by `actions/context.ts`, so `callJson` still retries when a planner schema check fails. The planner takes any object with `call`, `callJson`, `progress` and an optional `signal` (`PlanningContext`); `ActionContext` fits it unchanged. `BLUEPRINT_STEPS` stays defined in `types.ts` as well, because that file may hold no runtime import.
 
 ### 2026-12-06 — the issue ruler draws its own scrollbar
 

@@ -5,7 +5,7 @@ A pnpm monorepo: `packages/core` (engine), `packages/server` (HTTP + WebSocket A
 ## Conventions
 
 - TypeScript, ESM, strict. Relative imports carry the `.js` extension. `packages/core/src/types.ts` must stay free of runtime imports (the browser imports it).
-- Sibling repos are linked, not copied: `../enlint`, `../enlint-lsp`, `../deepresearch` (package `budget-researcher`). Rebuild them in place when their source changes; do not edit them from here. Linting, rule config and the rewrite prompt live in `enlint-lsp`; change them there so every client gets the change. Nothing here may import from `../humanizer-lab`: the lab is private research, and the app ships only what runs with any provider.
+- Sibling repos are linked, not copied: `../enlint`, `../enlint-lsp`, `../deepresearch` (package `budget-researcher`). Rebuild them in place when their source changes; do not edit them from here. Linting, rule config and the rewrite prompt live in `enlint-lsp`; change them there so every client gets the change. Nothing here may import from a private research repo: the app ships only what runs with any provider.
 - Every AI call goes through an `ActionContext` (`call`/`callJson`) so it lands in the audit trace. Do not call providers directly from features.
 - Prompts are pure functions used by both `estimate` and `run` of an action.
 - Keep functions small and names descriptive; comments are for what a name cannot carry.
