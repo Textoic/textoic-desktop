@@ -28,7 +28,7 @@ packages/
 docs/architecture.md       design decisions, trade-offs and what to read before changing things
 ```
 
-`@textoic/core` takes the linter from npm (`@textoic/enlint`, `@textoic/enlint-lsp`) and links one sibling checkout: `../deepresearch` (package name `budget-researcher`), which is not public yet. Clone it next to this repository and run `pnpm build` there first.
+`@textoic/core` takes the linter from npm (`@textoic/enlint`, `@textoic/enlint-lsp`) and links one sibling checkout: [`deepresearch`](https://github.com/Textoic/deepresearch), which core imports as `budget-researcher` through a `link:` dependency. Clone it next to this repository and run `pnpm build` there first. The same engine is on npm as `@textoic/deepresearch`, but the app builds against the checkout.
 
 ## Running it
 
