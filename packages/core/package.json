@@ -3,10 +3,18 @@
   "version": "0.1.0",
   "description": "Textoic engine: sessions, audit log, providers, context engine, style lint, tweet and article drafts, research and fact-checking.",
   "type": "module",
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
-    "./types": { "types": "./dist/types.d.ts", "default": "./dist/types.js" }
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./types": {
+      "types": "./dist/types.d.ts",
+      "default": "./dist/types.js"
+    }
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -14,11 +22,11 @@
     "test": "node --test --import tsx/esm test/**/*.test.ts"
   },
   "dependencies": {
+    "@textoic/enlint": "^0.3.1",
+    "@textoic/enlint-lsp": "^0.3.1",
     "budget-researcher": "link:../../../deepresearch",
     "diff": "9.0.0",
     "mammoth": "1.13.0",
-    "@textoic/enlint": "^0.3.0",
-    "@textoic/enlint-lsp": "^0.3.0",
     "turndown": "7.2.5",
     "zod": "4.6.7"
   },

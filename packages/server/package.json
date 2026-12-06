@@ -3,10 +3,17 @@
   "version": "0.1.0",
   "description": "HTTP + WebSocket API around @textoic/core, and the standalone Textoic app launcher.",
   "type": "module",
-  "files": ["dist"],
-  "bin": { "textoic": "./dist/bin.js" },
+  "files": [
+    "dist"
+  ],
+  "bin": {
+    "textoic": "./dist/bin.js"
+  },
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -17,10 +24,10 @@
   "dependencies": {
     "@hono/node-server": "2.1.11",
     "@textoic/core": "workspace:*",
-    "@textoic/enlint-lsp": "^0.3.0",
+    "@textoic/enlint-lsp": "^0.3.1",
+    "hono": "4.13.23",
     "vscode-jsonrpc": "9.0.3",
     "vscode-languageserver": "10.1.2",
-    "hono": "4.13.23",
     "ws": "8.23.1"
   },
   "devDependencies": {
