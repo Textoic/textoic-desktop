@@ -9,7 +9,9 @@ import {
   withIgnoredCase,
   withLocale,
   withoutIgnoredCase,
-  withPreset,
+  hasOwnRules,
+  resetToPreset,
+  switchPreset,
   withSeverity,
   type Preset,
   type Severity,
@@ -137,16 +139,27 @@ const groups: { category: RuleCategory; label: string }[] = [
 
 const PresetPicker = ({ config, onChange }: { config: TextoicConfig; onChange: (config: TextoicConfig) => void }) => {
   const current = presetOf([config]);
-  const hint = presets.find(({ value }) => value === current)?.hint;
+  const shown = current === "recommended" ? "human" : current;
+  const chosen = presets.find(({ value }) => value === shown);
   return (
     <div className="field grow">
       <label>Preset</label>
-      <select value={current === "recommended" ? "human" : current} onChange={(event) => onChange(withPreset(config, event.target.value as Preset))}>
+      <select value={shown} onChange={(event) => onChange(switchPreset(config, event.target.value as Preset))}>
         {presets.map(({ value, label }) => (
           <option key={value} value={value}>{label}</option>
         ))}
       </select>
-      {hint && <div className="small-text muted">{hint}</div>}
+      {chosen && <div className="small-text muted">{chosen.hint} Each preset keeps its own rule choices.</div>}
+      <div className="row">
+        <button
+          className="small ghost"
+          disabled={!hasOwnRules(config)}
+          onClick={() => onChange(resetToPreset(config))}
+          title="Drop every rule level and ignored case you set under this preset"
+        >
+          Reset {chosen?.label ?? "this preset"} to its defaults
+        </button>
+      </div>
     </div>
   );
 };

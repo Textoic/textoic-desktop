@@ -19,6 +19,17 @@ web (React + CodeMirror)  ──HTTP /api──▶  server (Hono)  ──▶  co
 
 ## Decisions
 
+### 2026-12-06 — each preset keeps its own rule choices
+
+The owner asked for separate rule settings for Human writing and AI editing,
+and a button that resets the current preset to its defaults. The saved config
+now has a `presetRules` field next to `rules` (see enlint-lsp's
+architecture.md). Switching presets, in Settings or in the status bar, calls
+`switchPreset`, which saves the rules of the preset being left and loads the
+saved rules of the new one. "Reset … to its defaults" calls `resetToPreset`,
+which clears only the current preset's levels and ignored cases. It is greyed
+out when there is nothing to reset. The dialect is shared by both presets.
+
 ### 2026-12-06 — presets, rule groups and a detected dialect
 
 The style rules panel opens on two pickers. **Preset** chooses between Human writing (the default) and AI editing, which adds the rules aimed at the habits of model-written text; it writes `extends` in the lint config. **Dialect** writes `locale`; "Detect from the text" (`auto`) lets enlint-lsp pick the dialect with the fewest mixed-dialect issues per document, and the panel shows the dialect it picked for the open document, read from `lintStats`. Rules are listed in two groups, Sentence structure and Words and phrases, from enlint's `category`. A rule's "preset" option names the severity the chosen preset gives it, and choosing it removes the rule's own setting.
