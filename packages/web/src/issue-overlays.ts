@@ -272,47 +272,115 @@ const heightOf = (view: EditorView, pos: number) => {
   return block.top + share * block.height;
 };
 
+const rulerWidth = 12;
+const minimumThumb = 24;
+const markHeight = 3;
+
+type Track = {
+  height: number;
+  range: number;
+  thumb: number;
+  travel: number;
+};
+
+const trackOf = (scroller: HTMLElement): Track => {
+  const height = scroller.clientHeight;
+  const range = Math.max(scroller.scrollHeight - height, 0);
+  const share = (height * height) / Math.max(scroller.scrollHeight, 1);
+  const thumb =
+    range === 0 ? height : Math.min(height, Math.max(minimumThumb, share));
+  return { height, range, thumb, travel: height - thumb };
+};
+
+const thumbTopAt = (track: Track, scrollTop: number) =>
+  track.range === 0
+    ? 0
+    : (Math.min(Math.max(scrollTop, 0), track.range) / track.range) *
+      track.travel;
+
+const scrollTopAt = (track: Track, thumbTop: number) =>
+  track.travel === 0 ? 0 : (thumbTop / track.travel) * track.range;
+
+type RulerLayout = {
+  marks: Mark[];
+  top: number;
+  height: number;
+  thumbTop: number;
+  thumbHeight: number;
+};
+
 class IssueRuler {
-  private readonly dom = element("div", "cm-issue-ruler");
+  private readonly dom = document.createElement("div");
+  private readonly thumb = document.createElement("div");
+  private drag: { y: number; scrollTop: number } | null = null;
 
   constructor(private readonly view: EditorView) {
+    this.dom.className = "cm-issue-ruler";
+    this.thumb.className = "cm-issue-thumb";
     view.dom.appendChild(this.dom);
     this.dom.addEventListener("mousedown", this.onPress);
+    this.dom.addEventListener("wheel", this.onWheel, { passive: true });
+    view.scrollDOM.addEventListener("scroll", this.onScroll, { passive: true });
     this.schedule();
   }
 
   update(update: ViewUpdate) {
-    if (update.docChanged || update.geometryChanged || update.heightChanged || lintChanged(update)) {
+    if (
+      update.docChanged ||
+      update.geometryChanged ||
+      update.heightChanged ||
+      lintChanged(update)
+    ) {
       this.schedule();
     }
   }
 
   private schedule() {
-    this.view.requestMeasure({ key: this, read: (view) => this.measure(view), write: (layout) => this.draw(layout) });
-  }
-
-  private measure(view: EditorView) {
-    const scroller = view.scrollDOM;
-    const track = scroller.clientHeight;
-    const content = Math.max(scroller.scrollHeight, 1);
-    const documentOffset = view.documentTop - scroller.getBoundingClientRect().top + scroller.scrollTop;
-    const marks = new Map<number, Mark>();
-    forEachDiagnostic(view.state, (diagnostic, from) => {
-      const top = Math.min(track - 3, Math.round(((documentOffset + heightOf(view, from)) / content) * track));
-      const bucket = Math.floor(top / 3);
-      const known = marks.get(bucket);
-      if (!known || rank[diagnostic.severity] > rank[known.severity]) {
-        marks.set(bucket, { top, from: known?.from ?? from, severity: diagnostic.severity });
-      }
+    this.view.requestMeasure({
+      key: this,
+      read: (view) => this.measure(view),
+      write: (layout) => this.draw(layout),
     });
-    return { marks: [...marks.values()], top: scroller.offsetTop, height: track, width: Math.max(scroller.offsetWidth - scroller.clientWidth, 10) };
   }
 
-  private draw({ marks, top, height, width }: { marks: Mark[]; top: number; height: number; width: number }) {
-    Object.assign(this.dom.style, { top: `${top}px`, height: `${height}px`, width: `${width}px` });
+  private measure(view: EditorView): RulerLayout {
+    const scroller = view.scrollDOM;
+    const track = trackOf(scroller);
+    const documentOffset =
+      view.documentTop -
+      scroller.getBoundingClientRect().top +
+      scroller.scrollTop;
+    const markAt = (from: number) => {
+      const centred = documentOffset + heightOf(view, from) - track.height / 2;
+      const middle = thumbTopAt(track, centred) + track.thumb / 2;
+      return Math.round(
+        Math.min(Math.max(middle - markHeight / 2, 0), track.height - markHeight),
+      );
+    };
+    return {
+      marks: marksOf(view, markAt),
+      top: scroller.offsetTop,
+      height: track.height,
+      thumbTop: thumbTopAt(track, scroller.scrollTop),
+      thumbHeight: track.range === 0 ? 0 : track.thumb,
+    };
+  }
+
+  private draw({ marks, top, height, thumbTop, thumbHeight }: RulerLayout) {
+    Object.assign(this.dom.style, {
+      top: `${top}px`,
+      height: `${height}px`,
+      width: `${rulerWidth}px`,
+    });
+    Object.assign(this.thumb.style, {
+      top: `${thumbTop}px`,
+      height: `${thumbHeight}px`,
+    });
     this.dom.replaceChildren(
+      this.thumb,
       ...marks.map(({ top: y, from, severity }) => {
-        const mark = element("div", `cm-issue-mark cm-issue-mark-${severity}`);
+        const mark = document.createElement("div");
+        mark.className = `cm-issue-mark cm-issue-mark-${severity}`;
         mark.style.top = `${y}px`;
         mark.dataset.from = String(from);
         return mark;
@@ -320,29 +388,130 @@ class IssueRuler {
     );
   }
 
+  private onScroll = () => this.schedule();
+
+  private onWheel = (event: WheelEvent) => {
+    this.view.scrollDOM.scrollBy({ top: event.deltaY, left: event.deltaX });
+  };
+
   private onPress = (event: MouseEvent) => {
-    const from = event.target instanceof HTMLElement ? event.target.dataset.from : undefined;
-    if (from === undefined) {
+    if (event.button !== 0) {
       return;
     }
-
     event.preventDefault();
-    const pos = Number(from);
-    this.view.dispatch({ selection: { anchor: pos }, effects: EditorView.scrollIntoView(pos, { y: "center" }) });
+    const from =
+      event.target instanceof HTMLElement ? event.target.dataset.from : null;
+    if (from != null) {
+      this.jumpTo(Number(from));
+      return;
+    }
+    if (event.target !== this.thumb) {
+      this.pageTo(event.clientY);
+    }
+    this.startDrag(event.clientY);
+  };
+
+  private jumpTo(pos: number) {
+    this.view.dispatch({
+      selection: { anchor: pos },
+      effects: EditorView.scrollIntoView(pos, { y: "center" }),
+    });
     this.view.focus();
+  }
+
+  private pageTo(clientY: number) {
+    const scroller = this.view.scrollDOM;
+    const track = trackOf(scroller);
+    const y = clientY - this.dom.getBoundingClientRect().top;
+    scroller.scrollTop = scrollTopAt(track, y - track.thumb / 2);
+  }
+
+  private startDrag(clientY: number) {
+    this.drag = { y: clientY, scrollTop: this.view.scrollDOM.scrollTop };
+    this.dom.classList.add("cm-issue-ruler-dragging");
+    window.addEventListener("mousemove", this.onDrag);
+    window.addEventListener("mouseup", this.endDrag);
+  }
+
+  private onDrag = (event: MouseEvent) => {
+    if (this.drag == null) {
+      return;
+    }
+    const scroller = this.view.scrollDOM;
+    const track = trackOf(scroller);
+    const moved = scrollTopAt(track, event.clientY - this.drag.y);
+    scroller.scrollTop = this.drag.scrollTop + moved;
+  };
+
+  private endDrag = () => {
+    this.drag = null;
+    this.dom.classList.remove("cm-issue-ruler-dragging");
+    window.removeEventListener("mousemove", this.onDrag);
+    window.removeEventListener("mouseup", this.endDrag);
   };
 
   destroy() {
+    this.endDrag();
+    this.view.scrollDOM.removeEventListener("scroll", this.onScroll);
     this.dom.remove();
   }
 }
 
-/** Marks on the scrollbar where issues are, in their underline colour, like the overview ruler in VS Code. Click a mark to go there. */
+const marksOf = (view: EditorView, markAt: (from: number) => number) => {
+  const marks = new Map<number, Mark>();
+  forEachDiagnostic(view.state, (diagnostic, from) => {
+    const top = markAt(from);
+    const bucket = Math.floor(top / markHeight);
+    const known = marks.get(bucket);
+    if (
+      known == null ||
+      rank[diagnostic.severity] > rank[known.severity]
+    ) {
+      marks.set(bucket, {
+        top,
+        from: known?.from ?? from,
+        severity: diagnostic.severity,
+      });
+    }
+  });
+  return [...marks.values()];
+};
+
+/** Marks where issues are, in their underline colour, on a scrollbar the ruler draws itself, like the overview ruler in VS Code. Marks and the thumb share one scale, so after a click on a mark the thumb sits on it. Click a mark to go there, drag the thumb or click the track to scroll. Same as textoic.com's. */
 export const issueRuler: Extension = [
   ViewPlugin.fromClass(IssueRuler),
   EditorView.baseTheme({
-    ".cm-issue-ruler": { position: "absolute", right: "0", pointerEvents: "none", zIndex: "5" },
-    ".cm-issue-mark": { position: "absolute", left: "0", right: "0", height: "3px", opacity: "0.85", pointerEvents: "auto", cursor: "pointer" },
+    "& .cm-scroller": {
+      scrollbarWidth: "none",
+      paddingRight: `${rulerWidth}px`,
+    },
+    "& .cm-scroller::-webkit-scrollbar": { display: "none" },
+    ".cm-issue-ruler": {
+      position: "absolute",
+      right: "0",
+      zIndex: "5",
+      cursor: "default",
+      userSelect: "none",
+    },
+    ".cm-issue-thumb": {
+      position: "absolute",
+      left: "0",
+      right: "0",
+      borderRadius: "3px",
+      backgroundColor: "color-mix(in srgb, currentColor 18%, transparent)",
+    },
+    ".cm-issue-ruler:hover .cm-issue-thumb, .cm-issue-ruler-dragging .cm-issue-thumb":
+      {
+        backgroundColor: "color-mix(in srgb, currentColor 30%, transparent)",
+      },
+    ".cm-issue-mark": {
+      position: "absolute",
+      left: "2px",
+      right: "2px",
+      height: `${markHeight}px`,
+      opacity: "0.85",
+      cursor: "pointer",
+    },
     ".cm-issue-mark:hover": { opacity: "1", transform: "scaleY(1.6)" },
     ".cm-issue-mark-error": { backgroundColor: "var(--bad)" },
     ".cm-issue-mark-warning": { backgroundColor: "var(--warn)" },
