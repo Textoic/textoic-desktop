@@ -17,7 +17,7 @@
   "dependencies": {
     "@hono/node-server": "2.1.11",
     "@textoic/core": "workspace:*",
-    "@textoic/enlint-lsp": "^0.2.1",
+    "@textoic/enlint-lsp": "^0.3.0",
     "vscode-jsonrpc": "9.0.3",
     "vscode-languageserver": "10.1.2",
     "hono": "4.13.23",
