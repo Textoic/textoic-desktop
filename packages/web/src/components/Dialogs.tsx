@@ -92,7 +92,7 @@ export const NewSessionDialog = ({ promptMax, onClose, onCreate }: { promptMax: 
   );
 };
 
-export const SettingsDialog = ({ settings, onClose, onSaved }: { settings: RedactedSettings; onClose: () => void; onSaved: (settings: RedactedSettings) => void }) => {
+export const SettingsDialog = ({ settings, detectedLocale, onClose, onSaved }: { settings: RedactedSettings; detectedLocale?: string; onClose: () => void; onSaved: (settings: RedactedSettings) => void }) => {
   const [draft, setDraft] = useState<Record<string, unknown>>({ ...settings, research: { ...settings.research }, lint: settings.lint });
   const [models, setModels] = useState<ModelInfo[]>([]);
   const [modelsError, setModelsError] = useState<string | null>(null);
@@ -190,7 +190,7 @@ export const SettingsDialog = ({ settings, onClose, onSaved }: { settings: Redac
       </div>
       <div className="field">
         <label>Style rules</label>
-        <RulesEditor config={draft.lint as TextoicConfig} onChange={(lint) => set("lint", lint)} />
+        <RulesEditor config={draft.lint as TextoicConfig} detectedLocale={detectedLocale} onChange={(lint) => set("lint", lint)} />
       </div>
       {error && <div className="error">{error}</div>}
       <div className="actions">

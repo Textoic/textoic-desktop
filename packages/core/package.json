@@ -17,8 +17,8 @@
     "budget-researcher": "link:../../../deepresearch",
     "diff": "9.0.0",
     "mammoth": "1.13.0",
-    "@textoic/enlint": "^0.2.1",
-    "@textoic/enlint-lsp": "^0.2.1",
+    "@textoic/enlint": "^0.3.0",
+    "@textoic/enlint-lsp": "^0.3.0",
     "turndown": "7.2.5",
     "zod": "4.6.7"
   },

@@ -19,6 +19,10 @@ web (React + CodeMirror)  ──HTTP /api──▶  server (Hono)  ──▶  co
 
 ## Decisions
 
+### 2026-12-06 — presets, rule groups and a detected dialect
+
+The style rules panel opens on two pickers. **Preset** chooses between Human writing (the default) and AI editing, which adds the rules aimed at the habits of model-written text; it writes `extends` in the lint config. **Dialect** writes `locale`; "Detect from the text" (`auto`) lets enlint-lsp pick the dialect with the fewest mixed-dialect issues per document, and the panel shows the dialect it picked for the open document, read from `lintStats`. Rules are listed in two groups, Sentence structure and Words and phrases, from enlint's `category`. A rule's "preset" option names the severity the chosen preset gives it, and choosing it removes the rule's own setting.
+
 ### 2026-12-03 — the novel planner is out of the app
 
 The owner refocused Textoic on the linter and on rewrites that any model can do. The novel template, the `novel.blueprint` and `novel.testChapter` actions, the Novel panel and the `/sessions/:id/novel` routes are gone, and so is the `@humanizer/flow` link to `../humanizer-lab`. That planner was built for a writer model fine-tuned on the owner's novels, which users cannot run without a GPU or a paid host. `ValidationError` now lives in `actions/context.ts`.

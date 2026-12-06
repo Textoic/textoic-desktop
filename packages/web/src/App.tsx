@@ -757,7 +757,7 @@ export const App = () => {
         />
       )}
       {dialog === "new" && <NewSessionDialog promptMax={rules.promptMaxChars} onClose={() => setDialog(null)} onCreate={createSession} />}
-      {dialog === "settings" && settings && <SettingsDialog settings={settings} onClose={() => setDialog(null)} onSaved={(saved) => { setSettings(saved); setDialog(null); }} />}
+      {dialog === "settings" && settings && <SettingsDialog settings={settings} detectedLocale={stats?.localeDetected ? stats.locale : undefined} onClose={() => setDialog(null)} onSaved={(saved) => { setSettings(saved); setDialog(null); }} />}
       {pending && <CostDialog title={pending.title} estimate={pending.estimate} error={pending.error} onClose={() => setPending(null)} onConfirm={() => void confirmAction()} />}
       {applyAll && <ApplyAllDialog request={applyAll} onChoose={(mode) => void runApplyAll(applyAll, mode)} onClose={() => setApplyAll(null)} />}
       {rewriteAll && <RewriteAllDialog title={rewriteAll.title} rewrites={rewriteAll.rewrites} onClose={() => setRewriteAll(null)} onApply={applyRewriteAll} />}

@@ -33,7 +33,7 @@ describe("linter", () => {
     const ignored = serviceWith({ lint: { rules: { "no-explained-intensifiers": ["warn", { ignore: ["dirty"] }] } } });
     assert.deepEqual(await ignored.lint("The room was very dirty."), []);
     assert.equal(ruleDefaults()["no-passive-sentences"], true);
-    assert.equal(ruleDefaults()["no-special-punctuation"], false);
+    assert.equal(ruleDefaults()["no-similes"], false);
   });
 
   it("reads settings saved before the lint config existed", async () => {
