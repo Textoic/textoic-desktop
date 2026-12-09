@@ -21,11 +21,11 @@ importers:
   packages/core:
     dependencies:
       '@textoic/enlint':
-        specifier: ^0.3.1
-        version: 0.3.1
+        specifier: ^0.3.2
+        version: 0.3.2
       '@textoic/enlint-lsp':
-        specifier: ^0.3.1
-        version: 0.3.1
+        specifier: ^0.3.3
+        version: 0.3.3
       budget-researcher:
         specifier: link:../../../deepresearch
         version: link:../../../deepresearch
@@ -64,8 +64,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       '@textoic/enlint-lsp':
-        specifier: ^0.3.1
-        version: 0.3.1
+        specifier: ^0.3.3
+        version: 0.3.3
       hono:
         specifier: 4.13.23
         version: 4.13.23
@@ -119,11 +119,11 @@ importers:
         specifier: workspace:*
         version: link:../core
       '@textoic/enlint':
-        specifier: ^0.3.1
-        version: 0.3.1
+        specifier: ^0.3.2
+        version: 0.3.2
       '@textoic/enlint-lsp':
-        specifier: ^0.3.1
-        version: 0.3.1
+        specifier: ^0.3.3
+        version: 0.3.3
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -481,13 +481,13 @@ packages:
   '@textoic/artisan@0.1.2':
     resolution: {integrity: sha512-fEpmubnjBQruagu3xDgyTpswo+2imdpnnUsySJsTpBRozNuUHVslO9LZFZLpVcXLFyRsQOKKIUd+MA/66gODFA==}
 
-  '@textoic/enlint-lsp@0.3.1':
-    resolution: {integrity: sha512-RVkXjLXw+rYgV2iROcJYnfIn+aeJwillGZ033cFY7FLWf9MrzOse0NoY6gcWZLXvgWIfrbW9YIdQn8Eop9Ivrg==}
+  '@textoic/enlint-lsp@0.3.3':
+    resolution: {integrity: sha512-rGXzGa4L4Xil6K+ptQPN+/NotgKDaguGkTMRLwS7KNYxpKbwc+GPhY2igXLA9/v41GRjbooq7VLt0U2UjRX+8A==}
     engines: {node: '>=20'}
     hasBin: true
 
-  '@textoic/enlint@0.3.1':
-    resolution: {integrity: sha512-SqmAz10D/KDtMm+p1/cW4m3yVN+tHfDySB8luZYYfQfpD+8T8ScjdH10Ygkq5Tu3HubpXButwiBJ1dH8HnrkDw==}
+  '@textoic/enlint@0.3.2':
+    resolution: {integrity: sha512-1cTW3xjLctQ+Fw6/a0yj/M1wi19bhyllOIVNJ/21JQhshu2pLDBhLimlvechEHNvCJPS/2XFkiLPig9hnGV3ug==}
 
   '@types/node@22.20.7':
     resolution: {integrity: sha512-F/Mcc4pD3YwXQCG50hb8BjB5RmrOere6hge7n2XHf0V8tpkZOVEjwYv9Ql7n0MpMn8Bv7+q12P9w6UHsBm0Sfw==}
@@ -1148,14 +1148,14 @@ snapshots:
 
   '@textoic/artisan@0.1.2': {}
 
-  '@textoic/enlint-lsp@0.3.1':
+  '@textoic/enlint-lsp@0.3.3':
     dependencies:
       '@textoic/artisan': 0.1.2
-      '@textoic/enlint': 0.3.1
+      '@textoic/enlint': 0.3.2
       vscode-languageserver: 10.1.2
       vscode-languageserver-textdocument: 1.0.16
 
-  '@textoic/enlint@0.3.1':
+  '@textoic/enlint@0.3.2':
     dependencies:
       '@textoic/artisan': 0.1.2
       css-select: 6.0.0
