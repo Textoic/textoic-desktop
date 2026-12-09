@@ -78,6 +78,8 @@ const targetsParam = (params: Params): IssueTarget[] =>
     return typeof start === "number" && typeof end === "number" && end > start ? [{ start, end, ...(typeof rule === "string" ? { rule } : {}) }] : [];
   });
 
+const guidelinesParam = (params: Params) => params.guidelines === true;
+
 const numberParam = (params: Params, key: string, fallback: number): number =>
   typeof params[key] === "number" && Number.isFinite(params[key] as number) ? (params[key] as number) : fallback;
 
@@ -276,12 +278,12 @@ export const rewriteAction: ActionDefinition = {
   async estimate(deps, provider, sessionId, params) {
     const document = await deps.sessions.getDocument(sessionId, stringParam(params, "documentId"));
     const issues = await deps.lint.lint(document.content);
-    const calls = await plannedRewriteCalls({ text: document.content, start: numberParam(params, "start", 0), end: numberParam(params, "end", 0) }, issues);
+    const calls = await plannedRewriteCalls({ text: document.content, start: numberParam(params, "start", 0), end: numberParam(params, "end", 0) }, issues, guidelinesParam(params));
     return estimateFor(provider, calls);
   },
   async run(ctx, deps, sessionId, params) {
     const document = await deps.sessions.getDocument(sessionId, stringParam(params, "documentId"));
-    const rewrite = await rewritePassage(ctx, deps.lint, { text: document.content, start: numberParam(params, "start", 0), end: numberParam(params, "end", 0) });
+    const rewrite = await rewritePassage(ctx, deps.lint, { text: document.content, start: numberParam(params, "start", 0), end: numberParam(params, "end", 0) }, guidelinesParam(params));
     return {
       summary: rewrite.accepted ? `Proposed a rewrite fixing ${rewrite.before.length - rewrite.after.length} of ${rewrite.before.length} issues` : `Rewrite rejected: ${rewrite.reason}`,
       action: "lint.rewrite",
@@ -296,12 +298,14 @@ export const rewriteAllAction: ActionDefinition = {
   describe: "Rewrite the parts of the document that have style issues (optionally only one rule or case), about 500 words per model call.",
   async estimate(deps, provider, sessionId, params) {
     const document = await deps.sessions.getDocument(sessionId, stringParam(params, "documentId"));
-    const calls = plannedRewriteAllCalls(document.content, await deps.lint.lint(document.content), scopeParam(params));
-    return estimateFor(provider, calls, calls.length === 0 ? "No style issues to rewrite; nothing will be spent." : `One call per part of about 500 words with issues: ${calls.length}.`);
+    const calls = plannedRewriteAllCalls(document.content, await deps.lint.lint(document.content), scopeParam(params), guidelinesParam(params));
+    const parts = guidelinesParam(params) ? calls.length / 2 : calls.length;
+    const perPart = guidelinesParam(params) ? "Two calls per part of about 500 words with issues (the fix, then the style guidelines)" : "One call per part of about 500 words with issues";
+    return estimateFor(provider, calls, calls.length === 0 ? "No style issues to rewrite; nothing will be spent." : `${perPart}: ${parts} part(s).`);
   },
   async run(ctx, deps, sessionId, params) {
     const document = await deps.sessions.getDocument(sessionId, stringParam(params, "documentId"));
-    const rewrites = await rewriteAllPassages(ctx, deps.lint, document.content, scopeParam(params));
+    const rewrites = await rewriteAllPassages(ctx, deps.lint, document.content, scopeParam(params), guidelinesParam(params));
     const passed = rewrites.filter((rewrite) => rewrite.accepted).length;
     return {
       summary: `Proposed rewrites for ${rewrites.length} part(s); ${passed} passed the style check`,

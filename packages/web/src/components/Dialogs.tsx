@@ -252,8 +252,15 @@ export const Diff = ({ before, after }: { before: string; after: string }) => {
   );
 };
 
-const verdictOf = (rewrite: Rewrite) =>
+const issuesVerdictOf = (rewrite: Rewrite) =>
   !rewrite.accepted ? <span className="badge bad">not recommended: {rewrite.reason}</span> : rewrite.after.length > 0 ? <span>{plural(rewrite.after.length, "style issue")} left after the rewrite</span> : null;
+
+const verdictOf = (rewrite: Rewrite) => (
+  <>
+    {issuesVerdictOf(rewrite)}
+    {rewrite.guidelinesFailed && <span>The style guidelines were not applied: {rewrite.guidelinesFailed}.</span>}
+  </>
+);
 
 export interface ApplyAllRequest {
   label: string;

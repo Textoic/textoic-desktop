@@ -296,6 +296,7 @@ export interface Rewrite {
   after: LintIssue[];
   accepted: boolean;
   reason?: string;
+  guidelinesFailed?: string;
 }
 
 export type Verdict = "supported" | "contradicted" | "unverifiable";

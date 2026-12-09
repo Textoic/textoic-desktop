@@ -22,8 +22,8 @@
     "test": "node --test --import tsx/esm test/**/*.test.ts"
   },
   "dependencies": {
-    "@textoic/enlint": "^0.3.1",
-    "@textoic/enlint-lsp": "^0.3.1",
+    "@textoic/enlint": "^0.3.2",
+    "@textoic/enlint-lsp": "^0.3.3",
     "budget-researcher": "link:../../../deepresearch",
     "diff": "9.0.0",
     "mammoth": "1.13.0",

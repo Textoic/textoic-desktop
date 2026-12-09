@@ -1,4 +1,3 @@
-import { styleGuide } from "@textoic/enlint-lsp/rewrite";
 import type { ActionContext } from "../actions/context.js";
 import { ValidationError } from "../actions/context.js";
 import type { PlannedCall } from "../cost.js";
@@ -109,11 +108,7 @@ Rules:
 - Replace only the flagged phrase. The words outside ${OPEN} ${CLOSE} stay exactly as they are; do not repeat them.
 - Keep the meaning, tense, person and register. Keep the phrase short.
 - If the best fix is to delete the phrase, return an empty string.
-- Answer in JSON: {"replacements": [{"id": 1, "text": "..."}]}, one entry per item.
-
-The style guide you edit by:
-
-${styleGuide}`;
+- Answer in JSON: {"replacements": [{"id": 1, "text": "..."}]}, one entry per item.`;
 
 export const focusedMessages = (text: string, items: Numbered[]): ChatMessage[] => [
   { role: "system", content: systemPrompt },

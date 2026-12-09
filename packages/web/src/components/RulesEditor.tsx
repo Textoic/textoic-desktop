@@ -97,7 +97,7 @@ const RuleRow = ({ rule, config, onChange }: { rule: RuleInfo; config: TextoicCo
           <ul>
             {rule.examples.map((example) => (
               <li key={example.text}>
-                “{example.text}”{example.suggestion ? <span className="muted"> → {example.suggestion}</span> : null}
+                “{example.text}”<span className="muted"> → {example.fixed}</span>
               </li>
             ))}
           </ul>

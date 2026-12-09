@@ -20,6 +20,8 @@ type Tab = "issues" | "context" | "research" | "audit" | "session";
 
 type PendingApplyAll = ApplyAllRequest & { scope: Scope };
 
+const REWRITE_ACTIONS = new Set(["lint.rewrite", "lint.rewriteAll"]);
+
 const matchesScope = (scope: Scope) => (diagnostic: LspDiagnostic) =>
   (scope.rule === undefined || (diagnostic.data?.rule ?? String(diagnostic.code ?? "")) === scope.rule) && (scope.case === undefined || diagnostic.data?.case === scope.case);
 
@@ -414,6 +416,22 @@ export const App = () => {
     }
   };
 
+  const toggleGuidelines = async (on: boolean) => {
+    if (!session || !pending) {
+      return;
+    }
+
+    const { action } = pending;
+    const params = { ...pending.params, guidelines: on };
+    setPending({ ...pending, params, estimate: null, error: null });
+    try {
+      const result = await api.estimate(session.id, action, params);
+      setPending((current) => (current && current.action === action ? { ...current, estimate: result.estimate } : current));
+    } catch (cause) {
+      setPending((current) => (current && current.action === action ? { ...current, error: cause instanceof Error ? cause.message : String(cause) } : current));
+    }
+  };
+
   const confirmAction = async () => {
     if (!session || !pending) {
       return;
@@ -758,7 +776,16 @@ export const App = () => {
       )}
       {dialog === "new" && <NewSessionDialog promptMax={rules.promptMaxChars} onClose={() => setDialog(null)} onCreate={createSession} />}
       {dialog === "settings" && settings && <SettingsDialog settings={settings} detectedLocale={stats?.localeDetected ? stats.locale : undefined} onClose={() => setDialog(null)} onSaved={(saved) => { setSettings(saved); setDialog(null); }} />}
-      {pending && <CostDialog title={pending.title} estimate={pending.estimate} error={pending.error} onClose={() => setPending(null)} onConfirm={() => void confirmAction()} />}
+      {pending && (
+        <CostDialog title={pending.title} estimate={pending.estimate} error={pending.error} onClose={() => setPending(null)} onConfirm={() => void confirmAction()}>
+          {REWRITE_ACTIONS.has(pending.action) && (
+            <label className="row small-text" style={{ marginBottom: 12 }}>
+              <input type="checkbox" checked={pending.params.guidelines === true} onChange={(event) => void toggleGuidelines(event.target.checked)} />
+              <span>Also apply the style guidelines. A second call per part rewrites only the sentences that show a habit from the style guide.</span>
+            </label>
+          )}
+        </CostDialog>
+      )}
       {applyAll && <ApplyAllDialog request={applyAll} onChoose={(mode) => void runApplyAll(applyAll, mode)} onClose={() => setApplyAll(null)} />}
       {rewriteAll && <RewriteAllDialog title={rewriteAll.title} rewrites={rewriteAll.rewrites} onClose={() => setRewriteAll(null)} onApply={applyRewriteAll} />}
       {rewrite && <RewriteDialog rewrite={rewrite} onClose={() => setRewrite(null)} onApply={applyRewrite} />}

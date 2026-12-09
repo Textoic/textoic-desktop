@@ -2,6 +2,16 @@
 
 Read this before changing anything. It records why the system is shaped the way it is, what was tried, and the invariants that span files. Add an entry when you learn something the code cannot say; keep entries short and dated.
 
+## 2026-12-09, opt-in style guidelines on rewrites; fixes carry no guide
+
+The cost dialog for `lint.rewrite` and `lint.rewriteAll` has an unticked
+"Also apply the style guidelines" box. Ticking it sets `guidelines: true` and
+re-estimates: the plan gains one "style guidelines" call per part. The run
+applies the shared guide with `guidelinesAfterFix` from enlint-lsp, through
+`ctx.call`, so it lands in the audit trace. Fix prompts, including the focused
+phrase rewrite, no longer carry the style guide; the guide is only the second,
+opt-in step, the same as on textoic.com and in VS Code.
+
 ## Shape
 
 ```
