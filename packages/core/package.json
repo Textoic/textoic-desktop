@@ -23,7 +23,7 @@
   },
   "dependencies": {
     "@textoic/enlint": "^0.3.3",
-    "@textoic/enlint-lsp": "^0.3.4",
+    "@textoic/enlint-lsp": "^0.3.5",
     "budget-researcher": "link:../../../deepresearch",
     "diff": "9.0.0",
     "mammoth": "1.13.0",

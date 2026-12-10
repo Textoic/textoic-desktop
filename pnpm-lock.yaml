@@ -24,8 +24,8 @@ importers:
         specifier: ^0.3.3
         version: 0.3.3
       '@textoic/enlint-lsp':
-        specifier: ^0.3.4
-        version: 0.3.4
+        specifier: ^0.3.5
+        version: 0.3.5
       budget-researcher:
         specifier: link:../../../deepresearch
         version: link:../../../deepresearch
@@ -64,8 +64,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       '@textoic/enlint-lsp':
-        specifier: ^0.3.4
-        version: 0.3.4
+        specifier: ^0.3.5
+        version: 0.3.5
       hono:
         specifier: 4.13.23
         version: 4.13.23
@@ -122,8 +122,8 @@ importers:
         specifier: ^0.3.3
         version: 0.3.3
       '@textoic/enlint-lsp':
-        specifier: ^0.3.4
-        version: 0.3.4
+        specifier: ^0.3.5
+        version: 0.3.5
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -478,11 +478,11 @@ packages:
   '@rolldown/pluginutils@1.1.1':
     resolution: {integrity: sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA==}
 
-  '@textoic/artisan@0.1.2':
-    resolution: {integrity: sha512-fEpmubnjBQruagu3xDgyTpswo+2imdpnnUsySJsTpBRozNuUHVslO9LZFZLpVcXLFyRsQOKKIUd+MA/66gODFA==}
+  '@textoic/artisan@0.1.5':
+    resolution: {integrity: sha512-j45kN1gSMCovRKXOwnAOPqPpWbsURaLqUsDHn9PSwtgbqBM+r9b9QkVBvlKHm5SNyHfb700BYjlLPVXPbB/l0g==}
 
-  '@textoic/enlint-lsp@0.3.4':
-    resolution: {integrity: sha512-NwpwPH84tad2lL6No+frCeUBxpg0QAVkLZajCbn/usBWHbxmijp5bGBdjiKVocrRYe8TkIWaoNChlgDXotJqAA==}
+  '@textoic/enlint-lsp@0.3.5':
+    resolution: {integrity: sha512-bk2IQSbG4kQNMGAXfL7GQv0/vvPWIizlBdvsKMK1rw5SjA2O9xBCFdxNRdEHIsQq38Jv4hrKa338zhMSe1wsig==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -1146,18 +1146,18 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.1': {}
 
-  '@textoic/artisan@0.1.2': {}
+  '@textoic/artisan@0.1.5': {}
 
-  '@textoic/enlint-lsp@0.3.4':
+  '@textoic/enlint-lsp@0.3.5':
     dependencies:
-      '@textoic/artisan': 0.1.2
+      '@textoic/artisan': 0.1.5
       '@textoic/enlint': 0.3.3
       vscode-languageserver: 10.1.2
       vscode-languageserver-textdocument: 1.0.16
 
   '@textoic/enlint@0.3.3':
     dependencies:
-      '@textoic/artisan': 0.1.2
+      '@textoic/artisan': 0.1.5
       css-select: 6.0.0
       css-what: 7.0.0
 
