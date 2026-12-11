@@ -80,8 +80,8 @@ const RuleRow = ({ rule, config, onChange }: { rule: RuleInfo; config: TextoicCo
   const fromPreset = severityInPreset(presetOf([config]), rule.id);
   return (
     <div className="rule">
-      <div className="row">
-        <button className="link grow" onClick={() => setOpen(!open)}>
+      <div className="rule-row">
+        <button className="link rule-title" aria-expanded={open} onClick={() => setOpen(!open)}>
           <strong>{rule.name}</strong> <span className="muted">{rule.summary}</span>
         </button>
         <select value={configured ?? "default"} onChange={(event) => onChange(event.target.value === "default" ? withoutRule(config, rule.id) : withSeverity(config, rule.id, event.target.value as Severity))}>
@@ -94,7 +94,7 @@ const RuleRow = ({ rule, config, onChange }: { rule: RuleInfo; config: TextoicCo
       {open && (
         <div className="rule-details">
           <p>{rule.description}</p>
-          <ul>
+          <ul className="examples">
             {rule.examples.map((example) => (
               <li key={example.text}>
                 “{example.text}”<span className="muted"> → {example.fixed}</span>
@@ -105,7 +105,7 @@ const RuleRow = ({ rule, config, onChange }: { rule: RuleInfo; config: TextoicCo
             <>
               <GroupToggles rule={rule.id} config={config} onChange={onChange} />
               <div className="small-text muted">Ignored cases</div>
-              <div className="row wrap ignored-chips">
+              <div className="ignored">
                 {ignored.length === 0 && <span className="small-text muted">None.</span>}
                 {ignored.map((key) => (
                   <span key={key} className="chip">
@@ -142,17 +142,17 @@ const PresetPicker = ({ config, onChange }: { config: TextoicConfig; onChange: (
   const shown = current === "recommended" ? "human" : current;
   const chosen = presets.find(({ value }) => value === shown);
   return (
-    <div className="field grow">
+    <div className="field">
       <label>Preset</label>
       <select value={shown} onChange={(event) => onChange(switchPreset(config, event.target.value as Preset))}>
         {presets.map(({ value, label }) => (
           <option key={value} value={value}>{label}</option>
         ))}
       </select>
-      {chosen && <div className="small-text muted">{chosen.hint} Each preset keeps its own rule choices.</div>}
-      <div className="row">
+      {chosen && <div className="hint">{chosen.hint} Each preset keeps its own rule choices.</div>}
+      <div>
         <button
-          className="small ghost"
+          className="small ghost reset-preset"
           disabled={!hasOwnRules(config)}
           onClick={() => onChange(resetToPreset(config))}
           title="Drop every rule level and ignored case you set under this preset"
@@ -169,7 +169,7 @@ const dialectName = (locale: string) => dialectNames[locale as keyof typeof dial
 const DialectPicker = ({ config, detected, onChange }: { config: TextoicConfig; detected?: string; onChange: (config: TextoicConfig) => void }) => {
   const current = config.locale ?? autoLocale;
   return (
-    <div className="field grow">
+    <div className="field">
       <label>Dialect for “Mixed dialects”</label>
       <select value={current} onChange={(event) => onChange(withLocale(config, event.target.value))}>
         <option value={autoLocale}>Detect from the text</option>
@@ -178,7 +178,7 @@ const DialectPicker = ({ config, detected, onChange }: { config: TextoicConfig; 
         ))}
       </select>
       {current === autoLocale && (
-        <div className="small-text muted">
+        <div className="hint">
           {detected ? <span className="tag">Detected: {dialectName(detected)}</span> : "Picks the dialect that gives the fewest mixed-dialect issues."}
         </div>
       )}
@@ -188,14 +188,14 @@ const DialectPicker = ({ config, detected, onChange }: { config: TextoicConfig; 
 
 export const RulesEditor = ({ config, detectedLocale, onChange }: { config: TextoicConfig; detectedLocale?: string; onChange: (config: TextoicConfig) => void }) => (
   <div className="rules-settings">
-    <div className="row">
+    <div className="field-row">
       <PresetPicker config={config} onChange={onChange} />
       <DialectPicker config={config} detected={detectedLocale} onChange={onChange} />
     </div>
     <div className="rules-editor">
       {groups.map(({ category, label }) => (
         <section key={category} className="rule-group">
-          <h4>{label}</h4>
+          <h3>{label}</h3>
           {ruleCatalog
             .filter((rule) => rule.category === category)
             .map((rule) => (

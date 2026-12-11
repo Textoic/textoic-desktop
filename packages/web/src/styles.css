@@ -113,8 +113,8 @@ button.small { height: 24px; padding: 0 8px; font-size: 12px; border-radius: 6px
 input[type="text"], input[type="number"], input[type="password"], input[type="search"], select, textarea {
   width: 100%;
   border: 1px solid var(--line-strong);
-  border-radius: 8px;
-  padding: 6px 10px;
+  border-radius: 9px;
+  padding: 8px 12px;
   background: var(--paper);
   transition: border-color 0.12s ease, box-shadow 0.12s ease;
 }
@@ -127,9 +127,14 @@ input:focus, select:focus, textarea:focus {
 
 textarea { min-height: 90px; resize: vertical; }
 
-label { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 5px; }
+label { display: block; font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 6px; }
 
-.field { margin-bottom: 14px; }
+/* Fields as on textoic.com: a grid whose cells align at the top, so a hint under one field never shifts its neighbour's label. */
+.field { margin-bottom: 14px; min-width: 0; }
+.field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; align-items: start; }
+.field-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.field .hint { margin-top: 6px; font-size: 12px; line-height: 1.45; color: var(--muted); }
+.field .hint.error { color: var(--bad); }
 
 .row { display: flex; gap: 8px; align-items: center; }
 .row.wrap { flex-wrap: wrap; }
@@ -211,9 +216,14 @@ label { display: block; font-size: 12px; font-weight: 500; color: var(--muted); 
 .job .bar span { display: block; height: 100%; background: var(--primary); border-radius: 999px; transition: width 0.3s; }
 
 .modal-backdrop { position: fixed; inset: 0; background: rgb(10 10 12 / 40%); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 10; }
-.modal { background: var(--raised); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); width: min(640px, 92vw); max-height: 90vh; overflow: auto; padding: 22px 24px; }
-.modal h2 { margin: 0 0 16px; font-size: 18px; letter-spacing: -0.02em; }
+.modal { background: var(--raised); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); width: min(640px, 92vw); max-height: 90vh; overflow: auto; padding: 28px; }
+.modal.wide { width: min(880px, 94vw); }
+.modal h2 { margin: 0 0 16px; font-size: 20px; letter-spacing: -0.02em; }
 .modal .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+
+.settings-section { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 16px; }
+.settings-section:first-of-type { border-top: none; padding-top: 0; margin-top: 0; }
+.settings-section h3, .rule-group h3 { margin: 0 0 12px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
 
 .estimate { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; background: var(--bg); }
 .estimate table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
@@ -242,17 +252,27 @@ label { display: block; font-size: 12px; font-weight: 500; color: var(--muted); 
   .jobs { right: 340px; }
 }
 
-.rules-editor { display: flex; flex-direction: column; gap: 4px; max-height: 40vh; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 10px; background: var(--paper); }
+.rules-settings .reset-preset { margin-top: 8px; }
+.rules-settings .tag { display: inline-block; border: 1px solid var(--primary-line); background: var(--primary-soft); color: var(--ink); border-radius: 999px; padding: 1px 10px; font-size: 12px; }
+.rules-editor { display: flex; flex-direction: column; gap: 10px; max-height: 50vh; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 16px; background: var(--paper); }
 .rules-editor .rule { border-bottom: 1px solid var(--line); padding: 6px 0; }
-.rules-editor .rule > .row select { width: auto; flex: none; }
 .rules-editor .rule:last-child { border-bottom: none; }
-.rules-editor button.link { height: auto; background: none; border: none; box-shadow: none; color: inherit; text-align: left; cursor: pointer; padding: 0; font-size: 13px; text-decoration: none; }
-.rules-editor .rule-details { padding: 4px 8px 8px; font-size: 13px; }
-.rules-editor .chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line-strong); background: var(--accent); border-radius: 999px; padding: 1px 8px; margin: 2px 4px 2px 0; font-size: 12px; }
-.rules-editor .case-search { margin-top: 6px; }
-.rules-editor .case-row { font-size: 12px; padding: 2px 0; }
-.rules-editor .rule-group h4 { margin: 8px 0 2px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted, inherit); }
-.rules-settings .tag { display: inline-block; border: 1px solid var(--line-strong); border-radius: 999px; padding: 0 8px; font-size: 12px; }
+.rule-group h3 { margin: 4px 0 4px; }
+.rule-row { display: flex; align-items: center; gap: 12px; }
+/* A rule title is a button; buttons centre their content, so set it back to a left-aligned line of text. */
+.rule-row button.rule-title { flex: 1; min-width: 0; display: block; text-align: left; font-size: 13px; font-weight: 400; color: var(--ink); text-decoration: none; white-space: normal; line-height: 1.45; }
+.rule-row button.rule-title strong { font-weight: 600; margin-right: 6px; }
+.rule-row select { flex: none; width: 150px; padding-block: 5px; font-size: 13px; }
+.rule-details { padding: 6px 0 8px; font-size: 13px; }
+.rule-details p { margin: 0 0 8px; color: var(--muted); }
+.rule-details .examples { margin: 0 0 10px; padding-left: 18px; font-family: var(--font-serif); font-size: 14px; }
+.rule-groups { margin: 0 0 10px; }
+.case-row { display: flex; align-items: center; gap: 8px; padding: 2px 0; font-size: 13px; }
+.case-row .grow { flex: 1; min-width: 0; }
+.case-search input { margin-top: 6px; }
+.ignored { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 8px; max-height: 120px; overflow-y: auto; font-size: 13px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--primary-line); background: var(--primary-soft); color: var(--ink); border-radius: 999px; padding: 2px 10px; font-size: 12px; }
+.chip button.link { color: inherit; font-size: 14px; text-decoration: none; }
 .app.panel-closed { grid-template-columns: 260px 1fr; }
 .panel[hidden] { display: none; }
 @media (max-width: 1200px) { .app.panel-closed { grid-template-columns: 220px 1fr; } }
@@ -286,5 +306,3 @@ button.link.group-toggle { color: var(--ink); text-decoration: none; font-weight
 .file-entry:hover { background: var(--accent); }
 .file-path { max-width: 40ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .file-conflict { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; font-size: 13px; background: var(--warn-soft); border-bottom: 1px solid color-mix(in srgb, var(--warn) 40%, var(--line)); }
-.rule-groups { margin: 6px 0 10px; }
-.ignored-chips { max-height: 120px; overflow-y: auto; }

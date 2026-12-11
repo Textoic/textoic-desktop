@@ -8,7 +8,7 @@ import { api, formatTokens, formatUsd, type RedactedSettings } from "../api";
 
 export const Modal = ({ title, children, onClose, wide }: { title: string; children: ReactNode; onClose: () => void; wide?: boolean }) => (
   <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-    <div className="modal" style={wide ? { width: "min(900px, 94vw)" } : undefined}>
+    <div className={`modal${wide ? " wide" : ""}`}>
       <h2>{title}</h2>
       {children}
     </div>
@@ -72,7 +72,7 @@ export const NewSessionDialog = ({ promptMax, onClose, onCreate }: { promptMax: 
         </div>
       )}
       {template === "article" && (
-        <div className="row">
+        <div className="field-row">
           <div className="field grow">
             <label>Minimum words</label>
             <input type="number" min={500} max={1000} value={minWords} onChange={(event) => setMinWords(Number(event.target.value))} />
@@ -126,72 +126,84 @@ export const SettingsDialog = ({ settings, detectedLocale, onClose, onSaved }: {
 
   const selected = models.find((model) => model.id === draft.model);
   return (
-    <Modal title="Settings" onClose={onClose}>
-      <div className="row">
-        <div className="field grow">
-          <label>Provider</label>
-          <select value={provider} onChange={(event) => set("provider", event.target.value)}>
-            <option value="ollama">Ollama (local)</option>
-            <option value="openrouter">OpenRouter (remote)</option>
-          </select>
-        </div>
-        <div className="field grow">
-          <label>Model {models.length > 0 ? `(${models.length} available)` : ""}</label>
-          <input type="text" list="models" value={String(draft.model ?? "")} onChange={(event) => set("model", event.target.value)} placeholder={provider === "ollama" ? "qwen3.8:27b" : "anthropic/claude-sonnet-5"} />
-          <datalist id="models">
-            {models.map((model) => (
-              <option key={model.id} value={model.id}>{model.name}</option>
-            ))}
-          </datalist>
-          {modelsError && <div className="small-text error">{modelsError}</div>}
-          {selected?.pricing && <div className="small-text muted">{selected.pricing.prompt === 0 && selected.pricing.completion === 0 ? "Free" : `$${(selected.pricing.prompt * 1e6).toFixed(2)} / $${(selected.pricing.completion * 1e6).toFixed(2)} per million tokens in / out`}{selected.contextLength ? ` · ${formatTokens(selected.contextLength)} context` : ""}</div>}
-        </div>
-      </div>
-      {provider === "ollama" ? (
-        <div className="row">
-          <div className="field grow">
-            <label>Ollama URL</label>
-            <input type="text" value={String(draft.ollamaUrl ?? "")} onChange={(event) => set("ollamaUrl", event.target.value)} />
+    <Modal title="Settings" onClose={onClose} wide>
+      <section className="settings-section">
+        <h3>Model for rewrites</h3>
+        <div className="field-row">
+          <div className="field">
+            <label>Provider</label>
+            <select value={provider} onChange={(event) => set("provider", event.target.value)}>
+              <option value="ollama">Ollama (local)</option>
+              <option value="openrouter">OpenRouter (remote)</option>
+            </select>
           </div>
-          <div className="field grow">
-            <label>Context window (tokens)</label>
-            <input type="number" value={Number(draft.ollamaContextTokens ?? 32768)} onChange={(event) => set("ollamaContextTokens", Number(event.target.value))} />
+          <div className="field">
+            <label>Model {models.length > 0 ? `(${models.length} available)` : ""}</label>
+            <input type="text" list="models" value={String(draft.model ?? "")} onChange={(event) => set("model", event.target.value)} placeholder={provider === "ollama" ? "qwen3.8:27b" : "anthropic/claude-sonnet-5"} />
+            <datalist id="models">
+              {models.map((model) => (
+                <option key={model.id} value={model.id}>{model.name}</option>
+              ))}
+            </datalist>
+            {modelsError && <div className="hint error">{modelsError}</div>}
+            {selected?.pricing && <div className="hint">{selected.pricing.prompt === 0 && selected.pricing.completion === 0 ? "Free" : `$${(selected.pricing.prompt * 1e6).toFixed(2)} / $${(selected.pricing.completion * 1e6).toFixed(2)} per million tokens in / out`}{selected.contextLength ? ` · ${formatTokens(selected.contextLength)} context` : ""}</div>}
           </div>
         </div>
-      ) : (
-        <div className="field">
-          <label>OpenRouter API key {settings.hasOpenrouterKey ? "(saved; leave as is to keep)" : ""}</label>
-          <input type="password" value={String(draft.openrouterKey ?? "")} onChange={(event) => set("openrouterKey", event.target.value)} placeholder="sk-or-…" />
+        {provider === "ollama" ? (
+          <div className="field-row">
+            <div className="field">
+              <label>Ollama URL</label>
+              <input type="text" value={String(draft.ollamaUrl ?? "")} onChange={(event) => set("ollamaUrl", event.target.value)} />
+            </div>
+            <div className="field">
+              <label>Context window (tokens)</label>
+              <input type="number" value={Number(draft.ollamaContextTokens ?? 32768)} onChange={(event) => set("ollamaContextTokens", Number(event.target.value))} />
+            </div>
+          </div>
+        ) : (
+          <div className="field-row">
+            <div className="field">
+              <label>OpenRouter API key {settings.hasOpenrouterKey ? "(saved; leave as is to keep)" : ""}</label>
+              <input type="password" value={String(draft.openrouterKey ?? "")} onChange={(event) => set("openrouterKey", event.target.value)} placeholder="sk-or-…" />
+            </div>
+          </div>
+        )}
+        <div className="field-row">
+          <div className="field">
+            <label>Context budget per AI call (tokens)</label>
+            <input type="number" min={1000} step={1000} value={Number(draft.contextBudgetTokens ?? 12000)} onChange={(event) => set("contextBudgetTokens", Number(event.target.value))} />
+          </div>
+          <div className="field" />
         </div>
-      )}
-      <div className="row">
-        <div className="field grow">
-          <label>SearXNG URL (research search)</label>
-          <input type="text" value={String(draft.searxngUrl ?? "")} onChange={(event) => set("searxngUrl", event.target.value)} />
+      </section>
+      <section className="settings-section">
+        <h3>Research</h3>
+        <div className="field-row three">
+          <div className="field">
+            <label>SearXNG URL</label>
+            <input type="text" value={String(draft.searxngUrl ?? "")} onChange={(event) => set("searxngUrl", event.target.value)} />
+          </div>
+          <div className="field">
+            <label>Serper key (optional hosted search){settings.hasSerperKey ? " · saved" : ""}</label>
+            <input type="password" value={String(draft.serperKey ?? "")} onChange={(event) => set("serperKey", event.target.value)} />
+          </div>
+          <div className="field">
+            <label>Default budget (USD)</label>
+            <input type="number" min={0} step={0.5} value={Number((draft.research as { budgetUsd: number }).budgetUsd)} onChange={(event) => set("research", { ...(draft.research as object), budgetUsd: Number(event.target.value) })} />
+          </div>
         </div>
-        <div className="field grow">
-          <label>Serper key (optional hosted search){settings.hasSerperKey ? " · saved" : ""}</label>
-          <input type="password" value={String(draft.serperKey ?? "")} onChange={(event) => set("serperKey", event.target.value)} />
-        </div>
-      </div>
-      <div className="row">
-        <div className="field grow">
-          <label>Re-lint after idle (ms)</label>
-          <input type="number" min={250} step={250} value={Number(draft.lintIdleMs ?? 750)} onChange={(event) => set("lintIdleMs", Number(event.target.value))} />
-        </div>
-        <div className="field grow">
-          <label>Context budget per AI call (tokens)</label>
-          <input type="number" min={1000} step={1000} value={Number(draft.contextBudgetTokens ?? 12000)} onChange={(event) => set("contextBudgetTokens", Number(event.target.value))} />
-        </div>
-        <div className="field grow">
-          <label>Default research budget (USD)</label>
-          <input type="number" min={0} step={0.5} value={Number((draft.research as { budgetUsd: number }).budgetUsd)} onChange={(event) => set("research", { ...(draft.research as object), budgetUsd: Number(event.target.value) })} />
-        </div>
-      </div>
-      <div className="field">
-        <label>Style rules</label>
+      </section>
+      <section className="settings-section">
+        <h3>Style rules</h3>
         <RulesEditor config={draft.lint as TextoicConfig} detectedLocale={detectedLocale} onChange={(lint) => set("lint", lint)} />
-      </div>
+        <div className="field-row">
+          <div className="field">
+            <label>Re-check after you stop typing (ms)</label>
+            <input type="number" min={250} step={250} value={Number(draft.lintIdleMs ?? 750)} onChange={(event) => set("lintIdleMs", Number(event.target.value))} />
+          </div>
+          <div className="field" />
+        </div>
+      </section>
       {error && <div className="error">{error}</div>}
       <div className="actions">
         <button className="ghost" onClick={onClose}>Cancel</button>
