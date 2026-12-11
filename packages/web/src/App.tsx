@@ -632,27 +632,20 @@ export const App = () => {
                 {documents.map((document) => (
                   <span key={document.id} className={`doc-tab${document.id === activeDocumentId ? " active" : ""}`} onClick={() => void flushSave().then(() => setActiveDocumentId(document.id))}>{document.title}</span>
                 ))}
-                <span className="doc-tab" onClick={() => void addDocument()} title="New document in this session">+</span>
-                <label className="doc-tab" title="Upload .txt, .md, .docx or .html as a new document">↑ upload<input type="file" multiple style={{ display: "none" }} onChange={(event) => void uploadDocuments(event.target.files)} /></label>
-                <span className="doc-tab" onClick={() => setOpenFileTarget("this-session")} title="Open a .md or .txt file from disk in this session and edit it in place">Open file</span>
               </div>
+              <button className="small ghost" onClick={() => void addDocument()} title="New document in this session" aria-label="New document">+</button>
+              <label className="button small ghost" title="Upload .txt, .md, .docx or .html as a new document">Upload<input type="file" multiple hidden onChange={(event) => void uploadDocuments(event.target.files)} /></label>
+              <button className="small ghost" onClick={() => setOpenFileTarget("this-session")} title="Open a .md or .txt file from disk in this session and edit it in place">Open file</button>
               <span className="grow" />
               {(session.template === "tweet" || session.template === "article") && activeDocument && <button className="small" onClick={regenerate}>Generate…</button>}
               {activeDocument && <button className="small" onClick={() => void startAction("lint.rewrite", { documentId: activeDocument.id, start: selection[0], end: selection[1] }, hasSelection ? "Rewrite selection with AI" : "Rewrite paragraph with AI")}>{hasSelection ? "Rewrite selection" : "Rewrite ¶"}</button>}
               {activeDocument && <button className="small" onClick={startRewriteAll} title="Apply every exact fix, and optionally rewrite the rest with AI">Apply all…</button>}
               {activeDocument && <button className="small" onClick={() => void factCheck()}>Fact-check</button>}
               {activeDocument && <button className="small" onClick={() => void lspRef.current?.relint(uri ?? "")}>Re-lint</button>}
-              <button className="small" aria-expanded={panelOpen} aria-controls="side-panel" onClick={togglePanel} title="Show or hide the issues panel">{panelOpen ? "Hide panel" : `Issues (${editorDiagnostics.length}) ▸`}</button>
-              {activeDocument && (
-                <>
-                  <button className="small ghost" onClick={() => exportDocument("markdown")}>.md</button>
-                  <button className="small ghost" onClick={() => exportDocument("text")}>.txt</button>
-                  <button className="small ghost" onClick={() => void copyDocument()}>Copy</button>
-                </>
-              )}
+              {!panelOpen && <button className="small" aria-expanded={false} aria-controls="side-panel" onClick={togglePanel} title="Show the issues panel">Issues ({editorDiagnostics.length}) ▸</button>}
             </div>
             {activeDocument && (
-              <div className="toolbar" style={{ paddingTop: 4, paddingBottom: 4 }}>
+              <div className="toolbar doc-bar">
                 <input className="title-input grow" type="text" defaultValue={activeDocument.title} key={activeDocument.id} onBlur={(event) => void renameDocument(event.target.value)} />
                 {activeDocument.file && (
                   <>
@@ -661,6 +654,9 @@ export const App = () => {
                   </>
                 )}
                 <span className="small-text muted">{activeDocument.wordCount} words</span>
+                <button className="small ghost" onClick={() => exportDocument("markdown")} title="Download as Markdown">.md</button>
+                <button className="small ghost" onClick={() => exportDocument("text")} title="Download as plain text">.txt</button>
+                <button className="small ghost" onClick={() => void copyDocument()}>Copy</button>
                 <button className="small ghost" onClick={() => void deleteDocument()}>{activeDocument.file ? "Remove" : "Delete"}</button>
               </div>
             )}
@@ -695,10 +691,13 @@ export const App = () => {
       </main>
 
       <aside id="side-panel" className="panel" hidden={!panelOpen}>
-        <div className="tabs">
-          {(["issues", "context", "research", "audit", "session"] as Tab[]).map((one) => (
-            <span key={one} className={`tab${tab === one ? " active" : ""}`} onClick={() => setTab(one)}>{one === "issues" ? `Issues${editorDiagnostics.length ? ` (${editorDiagnostics.length})` : ""}` : one[0].toUpperCase() + one.slice(1)}</span>
-          ))}
+        <div className="panel-head">
+          <div className="tabs">
+            {(["issues", "context", "research", "audit", "session"] as Tab[]).map((one) => (
+              <span key={one} className={`tab${tab === one ? " active" : ""}`} onClick={() => setTab(one)}>{one === "issues" ? `Issues${editorDiagnostics.length ? ` (${editorDiagnostics.length})` : ""}` : one[0].toUpperCase() + one.slice(1)}</span>
+            ))}
+          </div>
+          <button className="icon-button" aria-expanded={true} aria-controls="side-panel" onClick={togglePanel} title="Hide the panel" aria-label="Hide the panel">−</button>
         </div>
         <div className="panel-body">
           {session && tab === "issues" && (
